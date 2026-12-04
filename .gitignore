@@ -1,0 +1,4 @@
+config/database.php
+uploads/
+vendor/
+.DS_Store
