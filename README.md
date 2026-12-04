@@ -2,12 +2,12 @@
 
 Portal web dokumentasi kuliner tradisional Nusantara untuk mencatat resep autentik, cerita asal-usul hidangan, narasumber keluarga, dan galeri foto makanan khas dari berbagai daerah di Indonesia.
 
-Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaDB (XAMPP), HTML/CSS responsif bertema **Batik Nila & Kain Mori**, serta JavaScript.
+Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaDB (XAMPP), HTML/CSS responsif, serta JavaScript.
 
 ## Teknologi yang Digunakan
 
 - **Backend & Database:** PHP Native (PDO prepared statements, CSRF token, session timeout 30 menit), MySQL / MariaDB (`utf8mb4`).
-- **Frontend & Tipografi:** HTML5 semantik, CSS kustom responsif bertema Batik Nila & Kain Mori, font **Fraunces** dan **Plus Jakarta Sans** (Google Fonts), ilustrasi latar rempah & alat masak SVG.
+- **Frontend & Tipografi:** HTML5 semantik, CSS kustom responsif, font **Fraunces** dan **Plus Jakarta Sans** (Google Fonts), ilustrasi latar rempah & alat masak SVG.
 - **Interaksi & Animasi:** Vanilla JavaScript (slider otomatis 4,5 detik, navbar scroll-spy, modal aksesibel, validasi form, `IntersectionObserver`), ditambah **GSAP + ScrollTrigger**, **Motion**, dan **Lenis** via CDN.
 
 ## Status Pengerjaan
