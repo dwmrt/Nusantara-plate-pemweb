@@ -35,30 +35,30 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 
 ```text
 pemrograman-web-UAS/
-├── admin/                     # Halaman segmen Admin (Tahap 6)
+├── admin/                   
 ├── assets/
-│   ├── css/style.css          # Stylesheet tema Batik Nila & Kain Mori
+│   ├── css/style.css          
 │   ├── images/
-│   │   └── culinary-pattern.svg # Pola latar garis kuliner & rempah Nusantara
+│   │   └── culinary-pattern.svg 
 │   └── js/
-│       ├── animations.js      # Integrasi Lenis, GSAP ScrollTrigger, dan Motion
-│       └── main.js            # Menu mobile, scroll-spy, slider, modal, validasi form
+│       ├── animations.js      
+│       └── main.js           
 ├── config/
-│   ├── database.example.php   # Template koneksi database (disimpan di Git)
-│   └── database.php           # Koneksi database lokal (diabaikan .gitignore)
+│   ├── database.example.php   
+│   └── database.php           
 ├── includes/
-│   ├── auth.php               # Session, timeout 30 menit, proteksi role, CSRF
-│   ├── footer.php             # Footer minimalis, kerangka modal, pemuatan skrip
-│   ├── functions.php          # Escape XSS, format tanggal, ikon SVG, upload foto
-│   └── header.php             # Head, Google Fonts, dan navigasi utama
-├── uploads/                   # Foto unggahan lokal (diabaikan .gitignore)
-│   ├── articles/              # Foto artikel resep (10 file demo lokal)
-│   └── gallery/               # Foto galeri kuliner (10 file demo lokal)
-├── user/                      # Halaman segmen User Login (Tahap 5)
-├── database.sql               # Skema database nusantara_plate + data demo
-├── index.php                  # Halaman Beranda
-├── prd.md                     # Product Requirements Document
-└── README.md                  # Dokumentasi proyek
+│   ├── auth.php              
+│   ├── footer.php             
+│   ├── functions.php          
+│   └── header.php             
+├── uploads/                  
+│   ├── articles/              
+│   └── gallery/              
+├── user/                     
+├── database.sql               
+├── index.php                 
+├── prd.md                     
+└── README.md                  
 ```
 
 ## Cara Menjalankan di XAMPP
