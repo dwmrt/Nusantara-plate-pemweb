@@ -33,7 +33,8 @@
 
       <div class="footer-bottom">
         <span>Nusantara Plate &copy; <?= date('Y') ?></span>
-        <a class="footer-back-top" href="index.php#beranda">Kembali ke atas <span aria-hidden="true">&uarr;</span></a>
+        <?php $backTopHref = (($activeNav ?? 'beranda') === 'beranda') ? 'index.php#beranda' : '#konten-utama'; ?>
+        <a class="footer-back-top" href="<?= e($backTopHref) ?>">Kembali ke atas <span aria-hidden="true">&uarr;</span></a>
       </div>
     </div>
   </footer>

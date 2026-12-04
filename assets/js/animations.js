@@ -171,17 +171,30 @@ async function initMotionCards() {
     inView(
       card,
       () => {
-        animate(
+        // Kembalikan inline opacity ke 1 agar animasi hover WAAPI tidak pernah jatuh kembali ke 0.
+        card.style.opacity = '1';
+        const entrance = animate(
           card,
           { opacity: [0, 1], y: [22, 0] },
           { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }
         );
+        if (entrance && typeof entrance.then === 'function') {
+          entrance.then(() => {
+            card.style.opacity = '';
+            card.style.transform = '';
+          });
+        }
       },
       { amount: 0.15 }
     );
 
+    if (card.classList.contains('contact-card')) {
+      return;
+    }
+
     // Motion hover hanya aktif pada pointer presisi (desktop), tidak menempel di layar sentuh.
     hover(card, () => {
+      card.style.opacity = '1';
       const img = card.querySelector('.dish-media img');
       animate(
         card,

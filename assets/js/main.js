@@ -168,26 +168,28 @@
       }
     });
 
-    let scrollTicking = false;
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (scrollTicking) {
-          return;
-        }
-        scrollTicking = true;
-        window.requestAnimationFrame(() => {
-          syncFromScroll();
-          scrollTicking = false;
-        });
-      },
-      { passive: true }
-    );
+    if (sections.length) {
+      let scrollTicking = false;
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (scrollTicking) {
+            return;
+          }
+          scrollTicking = true;
+          window.requestAnimationFrame(() => {
+            syncFromScroll();
+            scrollTicking = false;
+          });
+        },
+        { passive: true }
+      );
 
-    window.addEventListener('hashchange', syncFromHash);
+      window.addEventListener('hashchange', syncFromHash);
 
-    if (!syncFromHash()) {
-      syncFromScroll();
+      if (!syncFromHash()) {
+        syncFromScroll();
+      }
     }
   }
 
@@ -287,6 +289,639 @@
       contactSubmitBtn.disabled = true;
       contactSubmitBtn.setAttribute('aria-busy', 'true');
       contactSubmitBtn.textContent = 'Mengirim pesan...';
+    });
+  }
+
+  // Validasi sisi klien, preview foto, show/hide password, dan refresh captcha untuk Register (FR-07).
+  const registerForm = document.getElementById('registerForm');
+  const registerSubmitBtn = document.getElementById('registerSubmitBtn');
+  if (registerForm && registerSubmitBtn) {
+    const namaEl = document.getElementById('reg_nama');
+    const usernameEl = document.getElementById('reg_username');
+    const alamatEl = document.getElementById('reg_alamat');
+    const telpEl = document.getElementById('reg_telp');
+    const emailEl = document.getElementById('reg_email');
+    const passEl = document.getElementById('reg_password');
+    const passConfirmEl = document.getElementById('reg_password_confirm');
+    const fotoEl = document.getElementById('reg_foto');
+    const captchaEl = document.getElementById('reg_captcha');
+    const captchaImg = document.getElementById('captchaImg');
+    const captchaRefreshBtn = document.getElementById('captchaRefreshBtn');
+    const previewWrap = document.getElementById('fotoPreviewWrap');
+    const previewImg = document.getElementById('fotoPreviewImg');
+    const previewName = document.getElementById('fotoPreviewName');
+    const previewClear = document.getElementById('fotoPreviewClear');
+    const fotoReCropBtn = document.getElementById('fotoReCropBtn');
+
+    const cropBackdrop = document.getElementById('cropModalBackdrop');
+    const cropCanvas = document.getElementById('cropCanvas');
+    const cropZoomRange = document.getElementById('cropZoomRange');
+    const cropZoomValue = document.getElementById('cropZoomValue');
+    const cropApplyBtn = document.getElementById('cropApplyBtn');
+    const cropResetBtn = document.getElementById('cropResetBtn');
+    const cropCancelBtn = document.getElementById('cropCancelBtn');
+    const cropModalClose = document.getElementById('cropModalClose');
+
+    const setRegError = (input, errorId, message) => {
+      const errEl = document.getElementById(errorId);
+      if (errEl) {
+        errEl.textContent = message;
+      }
+      if (input) {
+        input.classList.toggle('is-invalid', Boolean(message));
+        if (message) {
+          input.setAttribute('aria-invalid', 'true');
+        } else {
+          input.removeAttribute('aria-invalid');
+        }
+      }
+    };
+
+    const validateRegNama = () => {
+      const val = (namaEl ? namaEl.value : '').trim();
+      if (!val) {
+        setRegError(namaEl, 'reg_nama_err', 'Nama wajib diisi.');
+        return false;
+      }
+      if (!/^[\p{L}\s]{2,100}$/u.test(val)) {
+        setRegError(namaEl, 'reg_nama_err', 'Nama hanya boleh berisi huruf dan spasi (2 sampai 100 karakter).');
+        return false;
+      }
+      setRegError(namaEl, 'reg_nama_err', '');
+      return true;
+    };
+
+    const validateRegUsername = () => {
+      const val = (usernameEl ? usernameEl.value : '').trim();
+      if (!val) {
+        setRegError(usernameEl, 'reg_username_err', 'Username wajib diisi.');
+        return false;
+      }
+      if (!/^[A-Za-z0-9_]{4,20}$/.test(val)) {
+        setRegError(
+          usernameEl,
+          'reg_username_err',
+          'Username harus 4 sampai 20 karakter (huruf, angka, atau underscore).'
+        );
+        return false;
+      }
+      setRegError(usernameEl, 'reg_username_err', '');
+      return true;
+    };
+
+    const validateRegAlamat = () => {
+      const val = (alamatEl ? alamatEl.value : '').trim();
+      if (!val) {
+        setRegError(alamatEl, 'reg_alamat_err', 'Alamat wajib diisi.');
+        return false;
+      }
+      if (val.length < 5) {
+        setRegError(alamatEl, 'reg_alamat_err', 'Alamat terlalu singkat, tulis minimal 5 karakter.');
+        return false;
+      }
+      setRegError(alamatEl, 'reg_alamat_err', '');
+      return true;
+    };
+
+    const validateRegTelp = () => {
+      const val = (telpEl ? telpEl.value : '').trim().replace(/[\s-]+/g, '');
+      if (!val) {
+        setRegError(telpEl, 'reg_telp_err', 'Nomor telepon wajib diisi.');
+        return false;
+      }
+      if (!/^(08|\+62)[0-9]{8,11}$/.test(val)) {
+        setRegError(
+          telpEl,
+          'reg_telp_err',
+          'Nomor telepon harus diawali 08 atau +62 dengan total 10 sampai 13 digit angka.'
+        );
+        return false;
+      }
+      setRegError(telpEl, 'reg_telp_err', '');
+      return true;
+    };
+
+    const validateRegEmail = () => {
+      const val = (emailEl ? emailEl.value : '').trim();
+      if (!val) {
+        setRegError(emailEl, 'reg_email_err', 'Email wajib diisi.');
+        return false;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val) || val.length > 150) {
+        setRegError(emailEl, 'reg_email_err', 'Format email tidak valid (contoh: nama@domain.com).');
+        return false;
+      }
+      setRegError(emailEl, 'reg_email_err', '');
+      return true;
+    };
+
+    const validateRegPassword = () => {
+      const val = passEl ? passEl.value : '';
+      if (!val) {
+        setRegError(passEl, 'reg_password_err', 'Password wajib diisi.');
+        return false;
+      }
+      if (val.length < 8) {
+        setRegError(passEl, 'reg_password_err', 'Password minimal terdiri dari 8 karakter.');
+        return false;
+      }
+      setRegError(passEl, 'reg_password_err', '');
+      return true;
+    };
+
+    const validateRegPasswordConfirm = () => {
+      const pass1 = passEl ? passEl.value : '';
+      const pass2 = passConfirmEl ? passConfirmEl.value : '';
+      if (!pass2) {
+        setRegError(passConfirmEl, 'reg_password_confirm_err', 'Konfirmasi password wajib diisi.');
+        return false;
+      }
+      if (pass1 !== pass2) {
+        setRegError(passConfirmEl, 'reg_password_confirm_err', 'Konfirmasi password tidak sama dengan password.');
+        return false;
+      }
+      setRegError(passConfirmEl, 'reg_password_confirm_err', '');
+      return true;
+    };
+
+    const validateRegCaptcha = () => {
+      const val = (captchaEl ? captchaEl.value : '').trim();
+      if (!val) {
+        setRegError(captchaEl, 'reg_captcha_err', 'Kode captcha wajib diisi.');
+        return false;
+      }
+      if (val.length !== 5) {
+        setRegError(captchaEl, 'reg_captcha_err', 'Masukkan 5 karakter kode captcha.');
+        return false;
+      }
+      setRegError(captchaEl, 'reg_captcha_err', '');
+      return true;
+    };
+
+    let activePreviewUrl = null;
+    let originalCropImg = null;
+    let originalFileInfo = null;
+    let hasAppliedCrop = false;
+    let cropPendingNewFile = false;
+    let cropLastTrigger = null;
+
+    const cropState = {
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0,
+      dragging: false,
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      startOffsetX: 0,
+      startOffsetY: 0,
+    };
+
+    const hidePhotoPreview = () => {
+      if (activePreviewUrl) {
+        URL.revokeObjectURL(activePreviewUrl);
+        activePreviewUrl = null;
+      }
+      if (previewWrap) {
+        previewWrap.hidden = true;
+      }
+      if (previewImg) {
+        previewImg.removeAttribute('src');
+      }
+      if (previewName) {
+        previewName.textContent = '';
+      }
+      hasAppliedCrop = false;
+    };
+
+    const showPhotoPreview = (blobOrFile, displayName) => {
+      if (!previewWrap || !previewImg || !previewName) {
+        return;
+      }
+      if (activePreviewUrl) {
+        URL.revokeObjectURL(activePreviewUrl);
+      }
+      activePreviewUrl = URL.createObjectURL(blobOrFile);
+      previewImg.src = activePreviewUrl;
+      previewName.textContent =
+        displayName + ' (' + Math.max(1, Math.round(blobOrFile.size / 1024)) + ' KB)';
+      previewWrap.hidden = false;
+    };
+
+    const clampCropOffsets = () => {
+      if (!originalCropImg || !cropCanvas) {
+        return;
+      }
+      const size = cropCanvas.width;
+      const baseScale = Math.max(size / originalCropImg.naturalWidth, size / originalCropImg.naturalHeight);
+      const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom;
+      const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom;
+      const maxX = Math.max(0, (drawW - size) / 2);
+      const maxY = Math.max(0, (drawH - size) / 2);
+      cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
+      cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
+    };
+
+    const drawCropCanvas = () => {
+      if (!originalCropImg || !cropCanvas) {
+        return;
+      }
+      const ctx = cropCanvas.getContext('2d');
+      if (!ctx) {
+        return;
+      }
+
+      clampCropOffsets();
+      const size = cropCanvas.width;
+      const baseScale = Math.max(size / originalCropImg.naturalWidth, size / originalCropImg.naturalHeight);
+      const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom;
+      const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom;
+      const drawX = (size - drawW) / 2 + cropState.offsetX;
+      const drawY = (size - drawH) / 2 + cropState.offsetY;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(originalCropImg, drawX, drawY, drawW, drawH);
+
+      // Lapisan masker lingkaran gaya foto profil media sosial.
+      ctx.save();
+      ctx.fillStyle = 'rgba(28, 37, 54, 0.56)';
+      ctx.beginPath();
+      ctx.rect(0, 0, size, size);
+      ctx.arc(size / 2, size / 2, size / 2 - 10, 0, Math.PI * 2, true);
+      ctx.fill('evenodd');
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const resetCropTransform = () => {
+      cropState.zoom = 1;
+      cropState.offsetX = 0;
+      cropState.offsetY = 0;
+      if (cropZoomRange) {
+        cropZoomRange.value = '1';
+      }
+      if (cropZoomValue) {
+        cropZoomValue.textContent = '100%';
+      }
+      drawCropCanvas();
+    };
+
+    const openCropModal = (isNewSelection, triggerEl) => {
+      if (!cropBackdrop || !originalCropImg) {
+        return;
+      }
+      cropPendingNewFile = isNewSelection;
+      cropLastTrigger = triggerEl || document.activeElement;
+      if (isNewSelection) {
+        resetCropTransform();
+      } else {
+        drawCropCanvas();
+      }
+      cropBackdrop.hidden = false;
+      document.body.style.overflow = 'hidden';
+      document.dispatchEvent(new CustomEvent('np:modal-open'));
+      if (cropApplyBtn) {
+        cropApplyBtn.focus();
+      }
+    };
+
+    const closeCropModal = (cancelled) => {
+      if (!cropBackdrop || cropBackdrop.hidden) {
+        return;
+      }
+      cropBackdrop.hidden = true;
+      document.body.style.overflow = '';
+      document.dispatchEvent(new CustomEvent('np:modal-close'));
+
+      if (cancelled && cropPendingNewFile && !hasAppliedCrop) {
+        if (fotoEl) {
+          fotoEl.value = '';
+        }
+        originalCropImg = null;
+        originalFileInfo = null;
+        hidePhotoPreview();
+      }
+
+      if (cropLastTrigger && typeof cropLastTrigger.focus === 'function') {
+        cropLastTrigger.focus();
+      }
+    };
+
+    if (cropCanvas) {
+      cropCanvas.addEventListener('pointerdown', (event) => {
+        cropState.dragging = true;
+        cropState.pointerId = event.pointerId;
+        cropState.startX = event.clientX;
+        cropState.startY = event.clientY;
+        cropState.startOffsetX = cropState.offsetX;
+        cropState.startOffsetY = cropState.offsetY;
+        cropCanvas.setPointerCapture(event.pointerId);
+      });
+
+      cropCanvas.addEventListener('pointermove', (event) => {
+        if (!cropState.dragging || event.pointerId !== cropState.pointerId) {
+          return;
+        }
+        const rect = cropCanvas.getBoundingClientRect();
+        const scaleRatio = rect.width > 0 ? cropCanvas.width / rect.width : 1;
+        cropState.offsetX = cropState.startOffsetX + (event.clientX - cropState.startX) * scaleRatio;
+        cropState.offsetY = cropState.startOffsetY + (event.clientY - cropState.startY) * scaleRatio;
+        drawCropCanvas();
+      });
+
+      const stopDrag = (event) => {
+        if (cropState.dragging && event.pointerId === cropState.pointerId) {
+          cropState.dragging = false;
+          cropState.pointerId = null;
+        }
+      };
+
+      cropCanvas.addEventListener('pointerup', stopDrag);
+      cropCanvas.addEventListener('pointercancel', stopDrag);
+
+      cropCanvas.addEventListener('keydown', (event) => {
+        const step = 10;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          cropState.offsetX -= step;
+          drawCropCanvas();
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          cropState.offsetX += step;
+          drawCropCanvas();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          cropState.offsetY -= step;
+          drawCropCanvas();
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          cropState.offsetY += step;
+          drawCropCanvas();
+        }
+      });
+    }
+
+    if (cropZoomRange) {
+      cropZoomRange.addEventListener('input', () => {
+        cropState.zoom = parseFloat(cropZoomRange.value) || 1;
+        if (cropZoomValue) {
+          cropZoomValue.textContent = Math.round(cropState.zoom * 100) + '%';
+        }
+        drawCropCanvas();
+      });
+    }
+
+    if (cropResetBtn) {
+      cropResetBtn.addEventListener('click', resetCropTransform);
+    }
+
+    if (cropCancelBtn) {
+      cropCancelBtn.addEventListener('click', () => closeCropModal(true));
+    }
+
+    if (cropModalClose) {
+      cropModalClose.addEventListener('click', () => closeCropModal(true));
+    }
+
+    if (cropBackdrop) {
+      cropBackdrop.addEventListener('click', (event) => {
+        if (event.target === cropBackdrop) {
+          closeCropModal(true);
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !cropBackdrop.hidden) {
+          closeCropModal(true);
+        }
+      });
+    }
+
+    if (cropApplyBtn) {
+      cropApplyBtn.addEventListener('click', () => {
+        if (!originalCropImg || !cropCanvas || !fotoEl) {
+          closeCropModal(false);
+          return;
+        }
+
+        const outSize = 400;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outSize;
+        outCanvas.height = outSize;
+        const outCtx = outCanvas.getContext('2d');
+        if (!outCtx) {
+          closeCropModal(false);
+          return;
+        }
+
+        clampCropOffsets();
+        const stageSize = cropCanvas.width;
+        const factor = outSize / stageSize;
+        const baseScale = Math.max(stageSize / originalCropImg.naturalWidth, stageSize / originalCropImg.naturalHeight);
+        const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom * factor;
+        const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom * factor;
+        const drawX = (outSize - drawW) / 2 + cropState.offsetX * factor;
+        const drawY = (outSize - drawH) / 2 + cropState.offsetY * factor;
+
+        outCtx.fillStyle = '#FFFFFF';
+        outCtx.fillRect(0, 0, outSize, outSize);
+        outCtx.drawImage(originalCropImg, drawX, drawY, drawW, drawH);
+
+        const mime = originalFileInfo && originalFileInfo.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        const ext = mime === 'image/png' ? '.png' : '.jpg';
+        const baseName = originalFileInfo ? originalFileInfo.baseName : 'foto-profil';
+
+        outCanvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              closeCropModal(true);
+              return;
+            }
+            const croppedFile = new File([blob], baseName + ext, {
+              type: mime,
+              lastModified: Date.now(),
+            });
+
+            if (typeof DataTransfer !== 'undefined') {
+              const dt = new DataTransfer();
+              dt.items.add(croppedFile);
+              fotoEl.files = dt.files;
+            }
+
+            hasAppliedCrop = true;
+            setRegError(fotoEl, 'reg_foto_err', '');
+            showPhotoPreview(croppedFile, croppedFile.name);
+            closeCropModal(false);
+          },
+          mime,
+          0.9
+        );
+      });
+    }
+
+    if (fotoReCropBtn) {
+      fotoReCropBtn.addEventListener('click', () => {
+        if (originalCropImg) {
+          openCropModal(false, fotoReCropBtn);
+        }
+      });
+    }
+
+    const validateRegFoto = (shouldOpenCropper = false) => {
+      if (!fotoEl || !fotoEl.files || fotoEl.files.length === 0) {
+        setRegError(fotoEl, 'reg_foto_err', '');
+        hidePhotoPreview();
+        originalCropImg = null;
+        originalFileInfo = null;
+        return true;
+      }
+
+      const file = fotoEl.files[0];
+      const allowedTypes = ['image/jpeg', 'image/png'];
+      const lowerName = (file.name || '').toLowerCase();
+      const hasAllowedExt = lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.png');
+
+      if (!allowedTypes.includes(file.type) || !hasAllowedExt) {
+        hidePhotoPreview();
+        originalCropImg = null;
+        originalFileInfo = null;
+        setRegError(fotoEl, 'reg_foto_err', 'Format foto harus JPG atau PNG (file PDF atau format lain ditolak).');
+        return false;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        hidePhotoPreview();
+        originalCropImg = null;
+        originalFileInfo = null;
+        setRegError(fotoEl, 'reg_foto_err', 'Ukuran foto maksimal 2 MB.');
+        return false;
+      }
+
+      setRegError(fotoEl, 'reg_foto_err', '');
+
+      if (shouldOpenCropper && cropBackdrop && cropCanvas) {
+        const tempUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(tempUrl);
+          originalCropImg = img;
+          originalFileInfo = {
+            type: file.type,
+            baseName: (file.name || 'foto-profil').replace(/\.[^.]+$/, ''),
+          };
+          hasAppliedCrop = false;
+          openCropModal(true, fotoEl);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(tempUrl);
+          setRegError(fotoEl, 'reg_foto_err', 'File gambar tidak dapat dibaca. Pilih foto JPG atau PNG lain.');
+        };
+        img.src = tempUrl;
+      } else if (!hasAppliedCrop) {
+        showPhotoPreview(file, file.name);
+      }
+
+      return true;
+    };
+
+    registerForm.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-toggle-password');
+        const input = targetId ? document.getElementById(targetId) : null;
+        if (!input) {
+          return;
+        }
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(reveal));
+        btn.setAttribute(
+          'aria-label',
+          reveal
+            ? btn.getAttribute('data-label-hide') || 'Sembunyikan password'
+            : btn.getAttribute('data-label-show') || 'Tampilkan password'
+        );
+
+        const openIcon = btn.querySelector('.eye-icon--open');
+        const closedIcon = btn.querySelector('.eye-icon--closed');
+        if (openIcon) openIcon.toggleAttribute('hidden', !reveal);
+        if (closedIcon) closedIcon.toggleAttribute('hidden', reveal);
+      });
+    });
+
+    if (captchaRefreshBtn && captchaImg) {
+      captchaRefreshBtn.addEventListener('click', () => {
+        captchaImg.src = 'captcha.php?t=' + Date.now();
+        if (captchaEl) {
+          captchaEl.value = '';
+          captchaEl.focus();
+        }
+        setRegError(captchaEl, 'reg_captcha_err', '');
+      });
+    }
+
+    if (previewClear && fotoEl) {
+      previewClear.addEventListener('click', () => {
+        fotoEl.value = '';
+        originalCropImg = null;
+        originalFileInfo = null;
+        hidePhotoPreview();
+        setRegError(fotoEl, 'reg_foto_err', '');
+      });
+    }
+
+    if (namaEl) namaEl.addEventListener('input', validateRegNama);
+    if (usernameEl) usernameEl.addEventListener('input', validateRegUsername);
+    if (alamatEl) alamatEl.addEventListener('input', validateRegAlamat);
+    if (telpEl) telpEl.addEventListener('input', validateRegTelp);
+    if (emailEl) emailEl.addEventListener('input', validateRegEmail);
+    if (passEl) {
+      passEl.addEventListener('input', () => {
+        validateRegPassword();
+        if (passConfirmEl && passConfirmEl.value) {
+          validateRegPasswordConfirm();
+        }
+      });
+    }
+    if (passConfirmEl) passConfirmEl.addEventListener('input', validateRegPasswordConfirm);
+    if (fotoEl) fotoEl.addEventListener('change', () => validateRegFoto(true));
+    if (captchaEl) captchaEl.addEventListener('input', validateRegCaptcha);
+
+    window.addEventListener('pageshow', () => {
+      registerSubmitBtn.disabled = false;
+      registerSubmitBtn.removeAttribute('aria-busy');
+      registerSubmitBtn.textContent = 'Daftar Akun';
+    });
+
+    registerForm.addEventListener('submit', (event) => {
+      const checks = [
+        { ok: validateRegNama(), el: namaEl },
+        { ok: validateRegUsername(), el: usernameEl },
+        { ok: validateRegAlamat(), el: alamatEl },
+        { ok: validateRegTelp(), el: telpEl },
+        { ok: validateRegEmail(), el: emailEl },
+        { ok: validateRegPassword(), el: passEl },
+        { ok: validateRegPasswordConfirm(), el: passConfirmEl },
+        { ok: validateRegFoto(), el: fotoEl },
+        { ok: validateRegCaptcha(), el: captchaEl },
+      ];
+
+      const firstBad = checks.find((item) => !item.ok);
+      if (firstBad) {
+        event.preventDefault();
+        if (firstBad.el) {
+          firstBad.el.focus();
+        }
+        return;
+      }
+
+      registerSubmitBtn.disabled = true;
+      registerSubmitBtn.setAttribute('aria-busy', 'true');
+      registerSubmitBtn.textContent = 'Mendaftarkan akun...';
     });
   }
 

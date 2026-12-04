@@ -23,8 +23,12 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
   - Navbar responsif dengan perpindahan status aktif otomatis berdasarkan klik, hash URL, dan posisi scroll.
   - Animasi halus (Lenis smooth scroll, GSAP ScrollTrigger judul muncul per kata, Motion card entrance & hover, fade-in section via `IntersectionObserver`) yang otomatis nonaktif pada `prefers-reduced-motion: reduce`.
 
-### Tahap 2 sampai 8 (Rencana Sesuai `prd.md`)
-- **Tahap 2:** Halaman Register (`register.php`) dengan validasi lengkap JS & PHP, captcha, dan upload foto profil.
+### Tahap 2 (Selesai)
+- Halaman Register (`register.php`) satu kolom vertikal dengan validasi ganda (JavaScript real-time + PHP server-side): nama huruf & spasi, username unik 4–20 karakter, alamat, telepon `08`/`+62` (10–13 digit), email unik, password minimal 8 karakter + konfirmasi dengan ikon mata.
+- Endpoint captcha gambar SVG dinamis (`captcha.php`) tersimpan di session tanpa ketergantungan ekstensi GD, lengkap dengan tombol **Ganti Kode**.
+- Upload foto profil (`uploads/users/`) dengan cek tipe MIME asli (`finfo`, hanya JPG/PNG maksimal 2 MB) dan modal pemotong foto 1:1 bergaya media sosial berbasis HTML5 Canvas + Vanilla JS.
+
+### Tahap 3 sampai 8 (Rencana Sesuai `prd.md`)
 - **Tahap 3:** Login (`login.php`), Logout (`logout.php`), batas 5 kali gagal login, cek status akun nonaktif, dan proteksi 3 segmen.
 - **Tahap 4:** Halaman publik penuh (Tentang Kami, Galeri dengan pagination 9 item/halaman, Daftar & Detail Artikel).
 - **Tahap 5:** Dashboard & CRUD User Login (`user/`).
@@ -47,18 +51,21 @@ pemrograman-web-UAS/
 │   ├── database.example.php   
 │   └── database.php           
 ├── includes/
-│   ├── auth.php              
-│   ├── footer.php             
-│   ├── functions.php          
-│   └── header.php             
-├── uploads/                  
-│   ├── articles/              
-│   └── gallery/              
-├── user/                     
-├── database.sql               
-├── index.php                 
-├── prd.md                     
-└── README.md                  
+│   ├── auth.php
+│   ├── footer.php
+│   ├── functions.php
+│   └── header.php
+├── uploads/
+│   ├── articles/
+│   ├── gallery/
+│   └── users/
+├── user/
+├── captcha.php
+├── database.sql
+├── index.php
+├── prd.md
+├── README.md
+└── register.php
 ```
 
 ## Cara Menjalankan di XAMPP

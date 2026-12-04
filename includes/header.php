@@ -59,6 +59,9 @@ $activeNav = $activeNav ?? 'beranda';
           <li>
             <a class="nav-link-item" href="index.php#kontak">Contact Us</a>
           </li>
+          <li>
+            <a class="nav-link-item nav-link-cta<?= $activeNav === 'register' ? ' is-active' : '' ?>" href="register.php"<?= $activeNav === 'register' ? ' aria-current="page"' : '' ?>>Daftar</a>
+          </li>
         </ul>
       </nav>
     </div>

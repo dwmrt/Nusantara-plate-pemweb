@@ -285,6 +285,23 @@ select:disabled,
     border-left-color: transparent;
     border-bottom-color: var(--accent-sogan);
   }
+
+  .nav-link-cta {
+    margin-left: 0.5rem;
+    padding-inline: 1rem;
+    background-color: var(--accent-sogan-accessible);
+    color: #FFFFFF;
+    border-radius: var(--radius-control);
+    border-bottom: 2px solid transparent;
+  }
+
+  .nav-link-cta:hover,
+  .nav-link-cta:active,
+  .nav-link-cta.is-active {
+    background-color: var(--accent-sogan-hover);
+    color: #FFFFFF;
+    border-bottom-color: #F2C1A0;
+  }
 }
 
 /* Ilustrasi garis rempah dan alat masak samar di sudut hero & footer (PRD 9.2) */
@@ -1261,6 +1278,384 @@ select:disabled,
   background-color: var(--error-bg);
   border-color: var(--error-border);
   color: var(--error-text);
+}
+
+/* Halaman Registrasi (Tahap 2) */
+.auth-section {
+  padding-block: clamp(2rem, 4.5vw, 3.5rem);
+}
+
+.auth-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  align-items: start;
+}
+
+@media (min-width: 920px) {
+  .auth-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.05fr);
+    max-width: 1060px;
+  }
+
+  .auth-aside {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+
+.auth-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.4vw, 2.55rem);
+  font-weight: 600;
+  font-variation-settings: 'SOFT' 45, 'WONK' 0;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+  color: var(--ink-nila);
+  margin: 0 0 0.85rem;
+}
+
+.auth-lead {
+  margin: 0 0 1.5rem;
+  color: var(--ink-secondary);
+  font-size: 0.975rem;
+}
+
+.auth-rules-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: 1.25rem 1.35rem;
+}
+
+.auth-rules-title {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--ink-nila);
+  margin: 0 0 0.75rem;
+}
+
+.auth-rules-list {
+  list-style: none;
+  counter-reset: reg-rule;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+}
+
+.auth-rules-list li {
+  position: relative;
+  counter-increment: reg-rule;
+  padding: 0.55rem 0 0.55rem 1.75rem;
+  border-top: 1px solid var(--border-krem);
+}
+
+.auth-rules-list li::before {
+  content: counter(reg-rule) '.';
+  position: absolute;
+  left: 0;
+  top: 0.55rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-sogan-accessible);
+}
+
+.auth-rules-list li:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.auth-rules-list li:first-child::before {
+  top: 0;
+}
+
+.auth-rules-list li:last-child {
+  padding-bottom: 0;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 580px;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.auth-success-actions {
+  margin-top: 0.85rem;
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.form-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-krem);
+}
+
+.form-fieldset:last-of-type {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.fieldset-legend {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-nila);
+  padding: 0;
+  margin-bottom: 0.85rem;
+}
+
+/* Satu kolom vertikal lurus agar alur baca mata tidak zig-zag */
+.register-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.req-mark {
+  color: var(--accent-sogan-accessible);
+}
+
+.field-textarea--sm {
+  min-height: 5.5rem;
+}
+
+.field-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.825rem;
+  color: var(--ink-secondary);
+}
+
+.field-file {
+  padding: 0.5rem 0.65rem;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap .field-control {
+  width: 100%;
+  padding-right: 3rem;
+}
+
+/* Sembunyikan tombol mata bawaan Microsoft Edge agar tidak tampil ganda. */
+.password-input-wrap input::-ms-reveal,
+.password-input-wrap input::-ms-clear {
+  display: none;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 40px;
+  min-width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  color: var(--ink-secondary);
+  border: none;
+  border-radius: var(--radius-control);
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn[aria-pressed="true"] {
+  color: var(--ink-nila);
+  background-color: rgba(28, 37, 54, 0.06);
+}
+
+.password-toggle-btn .eye-icon--open {
+  display: none;
+}
+
+.password-toggle-btn .eye-icon--closed {
+  display: block;
+}
+
+.password-toggle-btn[aria-pressed="true"] .eye-icon--open {
+  display: block;
+}
+
+.password-toggle-btn[aria-pressed="true"] .eye-icon--closed {
+  display: none;
+}
+
+.photo-preview-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+}
+
+.photo-preview-wrap[hidden] {
+  display: none;
+}
+
+.photo-preview-wrap img {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--accent-sogan);
+  flex-shrink: 0;
+}
+
+.photo-preview-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.photo-preview-name {
+  margin: 0 0 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-nila);
+  word-break: break-word;
+}
+
+.photo-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+}
+
+.btn-compact {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.875rem;
+}
+
+/* Modal Pemotong Foto Profil 1:1 (gaya media sosial) */
+.crop-modal-dialog {
+  max-width: 440px;
+}
+
+.crop-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.crop-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.crop-stage-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.crop-canvas {
+  width: min(280px, 100%);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-control);
+  background-color: var(--ink-nila);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.crop-canvas:active {
+  cursor: grabbing;
+}
+
+.crop-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.crop-zoom-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.crop-zoom-value {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.crop-zoom-range {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent-sogan-accessible);
+}
+
+.crop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding-top: 0.25rem;
+}
+
+.captcha-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.captcha-image {
+  width: 188px;
+  height: 56px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background-color: var(--bg-mori-band);
+}
+
+.captcha-input {
+  max-width: 100%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.captcha-input::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.register-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
 }
 
 /* State Error & Empty (R-27) */
