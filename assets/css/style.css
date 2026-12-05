@@ -1658,6 +1658,181 @@ select:disabled,
   padding-top: 0.25rem;
 }
 
+.auth-switch-note {
+  margin: 0.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-krem);
+  font-size: 0.925rem;
+  color: var(--ink-secondary);
+}
+
+/* Dashboard User & Admin (Tahap 3) */
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+  }
+}
+
+.dash-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.dash-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: clamp(1.125rem, 2.5vw, 1.5rem);
+  min-width: 0;
+}
+
+.dash-card-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--ink-nila);
+  margin: 0 0 1rem;
+}
+
+.dash-muted {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+
+.dash-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border-krem);
+}
+
+.dash-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent-sogan);
+  flex-shrink: 0;
+}
+
+.dash-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ink-nila);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.dash-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dash-dl dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.dash-dl dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.925rem;
+  color: var(--ink-nila);
+  word-break: break-word;
+}
+
+.dash-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1rem;
+}
+
+.dash-stats-row--4 {
+  margin-bottom: 1.5rem;
+}
+
+.dash-stat-box {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: 1.125rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dash-stat-label {
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+.dash-stat-value {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink-nila);
+}
+
+.dash-admin-tables {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .dash-admin-tables {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dash-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.dash-table th,
+.dash-table td {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border-krem);
+  vertical-align: top;
+}
+
+.dash-table th {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background-color: var(--bg-mori);
+  white-space: nowrap;
+}
+
+.dash-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
 /* State Error & Empty (R-27) */
 .state-box {
   background-color: var(--surface-card);

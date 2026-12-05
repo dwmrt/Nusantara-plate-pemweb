@@ -1,9 +1,14 @@
 <?php
 declare(strict_types=1);
 
+$basePath = $basePath ?? '';
 $pageTitle = $pageTitle ?? 'Nusantara Plate | Arsip Resep & Kuliner Tradisional Indonesia';
 $pageDescription = $pageDescription ?? 'Portal dokumentasi resep autentik, cerita asal-usul, dan galeri kuliner tradisional dari berbagai daerah di Indonesia.';
 $activeNav = $activeNav ?? 'beranda';
+
+$loggedIn = function_exists('is_logged_in') && is_logged_in();
+$isAdminUser = $loggedIn && function_exists('is_admin') && is_admin();
+$dashboardHref = $basePath . ($isAdminUser ? 'admin/dashboard.php' : 'user/dashboard.php');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -15,14 +20,14 @@ $activeNav = $activeNav ?? 'beranda';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="<?= e($basePath) ?>assets/css/style.css">
 </head>
 <body>
   <a class="skip-link" href="#konten-utama">Langsung ke konten utama</a>
 
   <header class="site-header">
     <div class="page-container header-inner">
-      <a class="brand-mark" href="index.php#beranda">
+      <a class="brand-mark" href="<?= e($basePath) ?>index.php#beranda">
         <span class="brand-title">Nusantara Plate</span>
       </a>
 
@@ -42,26 +47,38 @@ $activeNav = $activeNav ?? 'beranda';
       <nav id="primaryNav" class="primary-nav" aria-label="Navigasi utama">
         <ul class="nav-list">
           <li>
-            <a class="nav-link-item<?= $activeNav === 'beranda' ? ' is-active' : '' ?>" href="index.php#beranda"<?= $activeNav === 'beranda' ? ' aria-current="location"' : '' ?>>Beranda</a>
+            <a class="nav-link-item<?= $activeNav === 'beranda' ? ' is-active' : '' ?>" href="<?= e($basePath) ?>index.php#beranda"<?= $activeNav === 'beranda' ? ' aria-current="location"' : '' ?>>Beranda</a>
           </li>
           <li>
-            <a class="nav-link-item" href="index.php#pilihan">Pilihan</a>
+            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#pilihan">Pilihan</a>
           </li>
           <li>
-            <a class="nav-link-item" href="index.php#resep-terbaru">Resep</a>
+            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#resep-terbaru">Resep</a>
           </li>
           <li>
-            <a class="nav-link-item" href="index.php#galeri-terbaru">Galeri</a>
+            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#galeri-terbaru">Galeri</a>
           </li>
           <li>
-            <a class="nav-link-item" href="index.php#tentang-singkat">Tentang</a>
+            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#kontak">Contact Us</a>
           </li>
-          <li>
-            <a class="nav-link-item" href="index.php#kontak">Contact Us</a>
-          </li>
-          <li>
-            <a class="nav-link-item nav-link-cta<?= $activeNav === 'register' ? ' is-active' : '' ?>" href="register.php"<?= $activeNav === 'register' ? ' aria-current="page"' : '' ?>>Daftar</a>
-          </li>
+
+          <?php if ($loggedIn): ?>
+            <li>
+              <a class="nav-link-item<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="<?= e($dashboardHref) ?>"<?= $activeNav === 'dashboard' ? ' aria-current="page"' : '' ?>>
+                <?= $isAdminUser ? 'Dashboard Admin' : 'Dashboard' ?>
+              </a>
+            </li>
+            <li>
+              <a class="nav-link-item nav-link-cta" href="<?= e($basePath) ?>logout.php">Keluar</a>
+            </li>
+          <?php else: ?>
+            <li>
+              <a class="nav-link-item<?= $activeNav === 'login' ? ' is-active' : '' ?>" href="<?= e($basePath) ?>login.php"<?= $activeNav === 'login' ? ' aria-current="page"' : '' ?>>Masuk</a>
+            </li>
+            <li>
+              <a class="nav-link-item nav-link-cta<?= $activeNav === 'register' ? ' is-active' : '' ?>" href="<?= e($basePath) ?>register.php"<?= $activeNav === 'register' ? ' aria-current="page"' : '' ?>>Daftar</a>
+            </li>
+          <?php endif; ?>
         </ul>
       </nav>
     </div>

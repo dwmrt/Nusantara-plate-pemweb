@@ -28,8 +28,13 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 - Endpoint captcha gambar SVG dinamis (`captcha.php`) tersimpan di session tanpa ketergantungan ekstensi GD, lengkap dengan tombol **Ganti Kode**.
 - Upload foto profil (`uploads/users/`) dengan cek tipe MIME asli (`finfo`, hanya JPG/PNG maksimal 2 MB) dan modal pemotong foto 1:1 bergaya media sosial berbasis HTML5 Canvas + Vanilla JS.
 
-### Tahap 3 sampai 8 (Rencana Sesuai `prd.md`)
-- **Tahap 3:** Login (`login.php`), Logout (`logout.php`), batas 5 kali gagal login, cek status akun nonaktif, dan proteksi 3 segmen.
+### Tahap 3 (Selesai)
+- Halaman Login (`login.php`) satu kolom vertikal dengan ikon mata, verifikasi `password_verify()`, proteksi CSRF, penolakan akun `nonaktif`, serta blokir sementara 15 menit setelah 5 kali salah berturut-turut melalui tabel `login_attempts`.
+- Endpoint Logout (`logout.php`) yang menghapus session dan cookie secara aman.
+- Proteksi 3 segmen pengguna: `user/dashboard.php` (dilindungi `require_login`) dan `admin/dashboard.php` (dilindungi `require_admin` dengan halaman **Akses Ditolak 403** untuk user biasa), lengkap dengan navbar dinamis untuk Tamu, Anggota, dan Admin.
+- Desain UI Figma: https://www.figma.com/design/xTcc8XWVwkWA8hsK93Af2r
+
+### Tahap 4 sampai 8 (Rencana Sesuai `prd.md`)
 - **Tahap 4:** Halaman publik penuh (Tentang Kami, Galeri dengan pagination 9 item/halaman, Daftar & Detail Artikel).
 - **Tahap 5:** Dashboard & CRUD User Login (`user/`).
 - **Tahap 6:** Dashboard & CRUD Admin (`admin/`) dengan Chart.js, DataTables, dan manajemen Pesan Masuk.
@@ -39,7 +44,8 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 
 ```text
 pemrograman-web-UAS/
-├── admin/                   
+├── admin/
+│   └── dashboard.php
 ├── assets/
 │   ├── css/style.css          
 │   ├── images/
@@ -60,9 +66,12 @@ pemrograman-web-UAS/
 │   ├── gallery/
 │   └── users/
 ├── user/
+│   └── dashboard.php
 ├── captcha.php
 ├── database.sql
 ├── index.php
+├── login.php
+├── logout.php
 ├── prd.md
 ├── README.md
 └── register.php

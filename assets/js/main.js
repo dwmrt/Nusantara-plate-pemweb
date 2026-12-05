@@ -829,30 +829,6 @@
       return true;
     };
 
-    registerForm.querySelectorAll('[data-toggle-password]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.getAttribute('data-toggle-password');
-        const input = targetId ? document.getElementById(targetId) : null;
-        if (!input) {
-          return;
-        }
-        const reveal = input.type === 'password';
-        input.type = reveal ? 'text' : 'password';
-        btn.setAttribute('aria-pressed', String(reveal));
-        btn.setAttribute(
-          'aria-label',
-          reveal
-            ? btn.getAttribute('data-label-hide') || 'Sembunyikan password'
-            : btn.getAttribute('data-label-show') || 'Tampilkan password'
-        );
-
-        const openIcon = btn.querySelector('.eye-icon--open');
-        const closedIcon = btn.querySelector('.eye-icon--closed');
-        if (openIcon) openIcon.toggleAttribute('hidden', !reveal);
-        if (closedIcon) closedIcon.toggleAttribute('hidden', reveal);
-      });
-    });
-
     if (captchaRefreshBtn && captchaImg) {
       captchaRefreshBtn.addEventListener('click', () => {
         captchaImg.src = 'captcha.php?t=' + Date.now();
@@ -922,6 +898,100 @@
       registerSubmitBtn.disabled = true;
       registerSubmitBtn.setAttribute('aria-busy', 'true');
       registerSubmitBtn.textContent = 'Mendaftarkan akun...';
+    });
+  }
+
+  // Toggle tampil/sembunyikan password global (berlaku di register.php, login.php, dan ganti password).
+  document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-toggle-password');
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (!input) {
+        return;
+      }
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(reveal));
+      btn.setAttribute(
+        'aria-label',
+        reveal
+          ? btn.getAttribute('data-label-hide') || 'Sembunyikan password'
+          : btn.getAttribute('data-label-show') || 'Tampilkan password'
+      );
+
+      const openIcon = btn.querySelector('.eye-icon--open');
+      const closedIcon = btn.querySelector('.eye-icon--closed');
+      if (openIcon) openIcon.toggleAttribute('hidden', !reveal);
+      if (closedIcon) closedIcon.toggleAttribute('hidden', reveal);
+    });
+  });
+
+  // Validasi sisi klien formulir Login (FR-08).
+  const loginForm = document.getElementById('loginForm');
+  const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+  if (loginForm && loginSubmitBtn) {
+    const loginEmailEl = document.getElementById('login_email');
+    const loginPassEl = document.getElementById('login_password');
+
+    const setLoginError = (input, errorId, message) => {
+      const errEl = document.getElementById(errorId);
+      if (errEl) errEl.textContent = message;
+      if (input) {
+        input.classList.toggle('is-invalid', Boolean(message));
+        if (message) {
+          input.setAttribute('aria-invalid', 'true');
+        } else {
+          input.removeAttribute('aria-invalid');
+        }
+      }
+    };
+
+    const validateLoginEmail = () => {
+      const val = (loginEmailEl ? loginEmailEl.value : '').trim();
+      if (!val) {
+        setLoginError(loginEmailEl, 'login_email_err', 'Email wajib diisi.');
+        return false;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
+        setLoginError(loginEmailEl, 'login_email_err', 'Masukkan alamat email yang valid.');
+        return false;
+      }
+      setLoginError(loginEmailEl, 'login_email_err', '');
+      return true;
+    };
+
+    const validateLoginPass = () => {
+      const val = loginPassEl ? loginPassEl.value : '';
+      if (!val) {
+        setLoginError(loginPassEl, 'login_password_err', 'Password wajib diisi.');
+        return false;
+      }
+      setLoginError(loginPassEl, 'login_password_err', '');
+      return true;
+    };
+
+    if (loginEmailEl) loginEmailEl.addEventListener('input', validateLoginEmail);
+    if (loginPassEl) loginPassEl.addEventListener('input', validateLoginPass);
+
+    window.addEventListener('pageshow', () => {
+      loginSubmitBtn.disabled = false;
+      loginSubmitBtn.removeAttribute('aria-busy');
+      loginSubmitBtn.textContent = 'Masuk';
+    });
+
+    loginForm.addEventListener('submit', (event) => {
+      const okEmail = validateLoginEmail();
+      const okPass = validateLoginPass();
+      if (!okEmail || !okPass) {
+        event.preventDefault();
+        const firstBad = !okEmail ? loginEmailEl : loginPassEl;
+        if (firstBad) firstBad.focus();
+        return;
+      }
+
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.setAttribute('aria-busy', 'true');
+      loginSubmitBtn.textContent = 'Memeriksa akun...';
     });
   }
 

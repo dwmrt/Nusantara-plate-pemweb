@@ -7,6 +7,11 @@ require_once __DIR__ . '/includes/auth.php';
 
 init_session();
 
+if (is_logged_in()) {
+    header('Location: ' . (is_admin() ? 'admin/dashboard.php' : 'user/dashboard.php'));
+    exit;
+}
+
 $dbError = null;
 $pdo = get_db_connection($dbError);
 
@@ -231,8 +236,9 @@ require __DIR__ . '/includes/header.php';
             Akun atas nama <strong><?= e($successData['nama'] ?? '') ?></strong>
             (<code><?= e($successData['username'] ?? '') ?></code>, <?= e($successData['email'] ?? '') ?>)
             sudah tersimpan dengan status aktif dan role anggota.
-            <div class="auth-success-actions">
-              <a href="index.php" class="btn-sogan">Kembali ke Beranda</a>
+            <div class="auth-success-actions register-actions">
+              <a href="login.php" class="btn-sogan">Masuk Sekarang</a>
+              <a href="index.php" class="btn-outline-nila">Kembali ke Beranda</a>
             </div>
           </div>
         <?php endif; ?>
@@ -511,6 +517,10 @@ require __DIR__ . '/includes/header.php';
             <button type="submit" id="registerSubmitBtn" class="btn-sogan">Daftar Akun</button>
             <a href="index.php" class="btn-outline-nila">Batal</a>
           </div>
+
+          <p class="auth-switch-note">
+            Sudah memiliki akun? <a href="login.php" class="btn-link-editorial">Masuk di sini</a>
+          </p>
         </form>
       </div>
     </div>

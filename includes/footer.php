@@ -33,7 +33,10 @@
 
       <div class="footer-bottom">
         <span>Nusantara Plate &copy; <?= date('Y') ?></span>
-        <?php $backTopHref = (($activeNav ?? 'beranda') === 'beranda') ? 'index.php#beranda' : '#konten-utama'; ?>
+        <?php
+        $footerBasePath = $basePath ?? '';
+        $backTopHref = (($activeNav ?? 'beranda') === 'beranda') ? ($footerBasePath . 'index.php#beranda') : '#konten-utama';
+        ?>
         <a class="footer-back-top" href="<?= e($backTopHref) ?>">Kembali ke atas <span aria-hidden="true">&uarr;</span></a>
       </div>
     </div>
@@ -61,7 +64,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-  <script src="assets/js/main.js" defer></script>
-  <script type="module" src="assets/js/animations.js"></script>
+  <script src="<?= e($footerBasePath) ?>assets/js/main.js" defer></script>
+  <script type="module" src="<?= e($footerBasePath) ?>assets/js/animations.js"></script>
 </body>
 </html>
