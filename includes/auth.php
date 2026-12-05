@@ -119,6 +119,52 @@ function require_login(string $redirectTo = 'login.php'): void
     }
 }
 
+/**
+ * Memastikan akses khusus segmen User (bukan Tamu dan bukan Admin) dan akun masih aktif di database.
+ */
+function require_user_segment(?PDO $pdo, string $loginRedirect = '../login.php', string $adminRedirect = '../admin/dashboard.php'): array
+{
+    require_login($loginRedirect);
+
+    if (is_admin()) {
+        header('Location: ' . $adminRedirect);
+        exit;
+    }
+
+    $sessionUser = current_user();
+    $userId = (int) ($sessionUser['id'] ?? 0);
+
+    if ($pdo !== null && $userId > 0) {
+        try {
+            $stmt = $pdo->prepare(
+                'SELECT id, nama, username, alamat, telp, email, foto, role, status, created_at
+                 FROM users
+                 WHERE id = :id
+                 LIMIT 1'
+            );
+            $stmt->execute([':id' => $userId]);
+            $freshUser = $stmt->fetch();
+
+            if ($freshUser === false || ($freshUser['status'] ?? '') !== 'aktif') {
+                logout_user_session();
+                init_session();
+                $_SESSION['flash_warning'] = 'Akun Anda tidak lagi aktif. Silakan hubungi admin.';
+                header('Location: ' . $loginRedirect);
+                exit;
+            }
+
+            $_SESSION['user']['nama'] = (string) $freshUser['nama'];
+            $_SESSION['user']['foto'] = $freshUser['foto'] ?? null;
+
+            return $freshUser;
+        } catch (PDOException $e) {
+            return $sessionUser ?? [];
+        }
+    }
+
+    return $sessionUser ?? [];
+}
+
 function render_forbidden_page(string $basePath = '../'): void
 {
     http_response_code(403);

@@ -5,39 +5,17 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/auth.php';
 
-require_login('../login.php');
-
-if (is_admin()) {
-    header('Location: ../admin/dashboard.php');
-    exit;
-}
-
-$sessionUser = current_user();
-$userId = (int) ($sessionUser['id'] ?? 0);
-
 $dbError = null;
 $pdo = get_db_connection($dbError);
 
-$profile = $sessionUser;
+$profile = require_user_segment($pdo);
+$userId = (int) ($profile['id'] ?? 0);
+
 $myStats = ['resep' => 0, 'galeri' => 0];
 $myArticles = [];
 
 if ($pdo !== null && $userId > 0) {
     try {
-        $uStmt = $pdo->prepare('SELECT id, nama, username, alamat, telp, email, foto, role, status, created_at FROM users WHERE id = :id LIMIT 1');
-        $uStmt->execute([':id' => $userId]);
-        $freshUser = $uStmt->fetch();
-
-        if ($freshUser === false || ($freshUser['status'] ?? '') !== 'aktif') {
-            logout_user_session();
-            init_session();
-            $_SESSION['flash_warning'] = 'Akun Anda tidak lagi aktif. Silakan hubungi admin.';
-            header('Location: ../login.php');
-            exit;
-        }
-
-        $profile = $freshUser;
-
         $countStmt = $pdo->prepare(
             'SELECT
                 (SELECT COUNT(*) FROM articles WHERE user_id = :uid1) AS total_resep,
@@ -54,7 +32,7 @@ if ($pdo !== null && $userId > 0) {
             'SELECT id, judul, daerah, kategori, views, status, created_at
              FROM articles
              WHERE user_id = :uid
-             ORDER BY created_at DESC
+             ORDER BY created_at DESC, id DESC
              LIMIT 5'
         );
         $artStmt->execute([':uid' => $userId]);
@@ -65,20 +43,13 @@ if ($pdo !== null && $userId > 0) {
 }
 
 $avatarRelative = resolve_upload_image($profile['foto'] ?? null, 'users');
-$initials = '';
-foreach (preg_split('/\s+/', trim((string) ($profile['nama'] ?? 'U'))) ?: [] as $part) {
-    if ($part !== '') {
-        $initials .= mb_strtoupper(mb_substr($part, 0, 1));
-    }
-    if (mb_strlen($initials) >= 2) {
-        break;
-    }
-}
+$initials = user_initials((string) ($profile['nama'] ?? 'NP'));
 
 $basePath = '../';
 $pageTitle = 'Dashboard Anggota | Nusantara Plate';
 $pageDescription = 'Ringkasan profil, jumlah resep, dan kiriman terbaru milik anggota Nusantara Plate.';
 $activeNav = 'dashboard';
+$activeUserNav = 'dashboard';
 
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -90,14 +61,16 @@ require __DIR__ . '/../includes/header.php';
         <div>
           <h1 class="auth-title" data-reveal-words="load">Dashboard Anggota</h1>
           <p class="section-subtitle">
-            Halo, <?= e($profile['nama'] ?? '') ?>. Ringkasan akun dan kontribusi kuliner Anda tersimpan di sini.
+            Halo, <?= e($profile['nama'] ?? '') ?>. Kelola profil, artikel resep, dan foto galeri kuliner Anda dari sini.
           </p>
         </div>
         <div class="register-actions">
-          <a href="../index.php" class="btn-outline-nila">Lihat Beranda</a>
-          <a href="../logout.php" class="btn-sogan">Keluar</a>
+          <a href="resep.php?tambah=1#form-resep" class="btn-sogan">Tulis Resep Baru</a>
+          <a href="galeri.php" class="btn-outline-nila">Unggah Foto Galeri</a>
         </div>
       </div>
+
+      <?php require __DIR__ . '/../includes/user_nav.php'; ?>
 
       <?php if ($dbError !== null): ?>
         <div class="alert-banner alert-banner--error" role="alert"><?= e($dbError) ?></div>
@@ -109,7 +82,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($avatarRelative !== null): ?>
               <img src="../<?= e($avatarRelative) ?>" alt="Foto profil <?= e($profile['nama'] ?? '') ?>" class="dash-avatar" width="72" height="72">
             <?php else: ?>
-              <div class="dash-avatar dash-avatar--initials" aria-hidden="true"><?= e($initials ?: 'NP') ?></div>
+              <div class="dash-avatar dash-avatar--initials" aria-hidden="true"><?= e($initials) ?></div>
             <?php endif; ?>
             <div>
               <h2 class="dash-card-title" style="margin-bottom:0.2rem;"><?= e($profile['nama'] ?? '') ?></h2>
@@ -127,7 +100,7 @@ require __DIR__ . '/../includes/header.php';
               <dd><?= e($profile['telp'] ?? '-') ?></dd>
             </div>
             <div>
-              <dt>Alamat</dt>
+              <dt>Kota / Domisili</dt>
               <dd><?= e($profile['alamat'] ?? '-') ?></dd>
             </div>
             <div>
@@ -135,28 +108,38 @@ require __DIR__ . '/../includes/header.php';
               <dd><?= e(format_tanggal_id($profile['created_at'] ?? null)) ?></dd>
             </div>
           </dl>
+
+          <div class="recipe-sidebar-actions">
+            <a href="profil.php" class="btn-outline-nila">Edit Profil &amp; Password</a>
+          </div>
         </aside>
 
         <div class="dash-main-col">
           <div class="dash-stats-row">
-            <div class="dash-stat-box">
+            <a href="resep.php" class="dash-stat-box dash-stat-box--link">
               <span class="dash-stat-label">Artikel Resep Saya</span>
               <strong class="dash-stat-value"><?= $myStats['resep'] ?></strong>
-            </div>
-            <div class="dash-stat-box">
+              <span class="dash-stat-cta">Kelola resep &rarr;</span>
+            </a>
+            <a href="galeri.php" class="dash-stat-box dash-stat-box--link">
               <span class="dash-stat-label">Foto Galeri Saya</span>
               <strong class="dash-stat-value"><?= $myStats['galeri'] ?></strong>
-            </div>
+              <span class="dash-stat-cta">Kelola galeri &rarr;</span>
+            </a>
           </div>
 
           <div class="dash-card">
-            <h2 class="dash-card-title">Artikel Resep Terbaru Milik Anda</h2>
+            <div class="crud-card-head">
+              <h2 class="dash-card-title" style="margin:0;">Artikel Resep Terbaru Milik Anda</h2>
+              <a href="resep.php" class="btn-link-editorial" style="min-height:auto;padding:0;">Lihat semua &rarr;</a>
+            </div>
             <?php if (empty($myArticles)): ?>
-              <p class="dash-muted" style="margin:0;">
-                Anda belum menulis artikel resep. Menu tambah &amp; kelola resep akan diaktifkan pada Tahap 5.
+              <p class="dash-muted" style="margin:0.75rem 0 1rem;">
+                Anda belum menulis artikel resep. Mulai catat resep masakan khas keluarga Anda sekarang.
               </p>
+              <a href="resep.php?tambah=1#form-resep" class="btn-sogan">Tulis Resep Pertama</a>
             <?php else: ?>
-              <div class="dash-table-wrap">
+              <div class="dash-table-wrap" style="margin-top:0.75rem;">
                 <table class="dash-table">
                   <thead>
                     <tr>
@@ -164,7 +147,7 @@ require __DIR__ . '/../includes/header.php';
                       <th>Daerah</th>
                       <th>Jenis</th>
                       <th>Dibaca</th>
-                      <th>Tanggal</th>
+                      <th>Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -174,11 +157,15 @@ require __DIR__ . '/../includes/header.php';
                           <a href="../detail-artikel.php?id=<?= (int) $art['id'] ?>" class="table-item-link">
                             <strong><?= e($art['judul']) ?></strong>
                           </a>
+                          <br>
+                          <span class="dash-muted"><?= e(format_tanggal_id($art['created_at'])) ?></span>
                         </td>
                         <td><?= e($art['daerah']) ?></td>
                         <td><?= e($art['kategori']) ?></td>
                         <td><?= (int) $art['views'] ?></td>
-                        <td><?= e(format_tanggal_id($art['created_at'])) ?></td>
+                        <td>
+                          <a href="resep.php?edit=<?= (int) $art['id'] ?>#form-resep" class="btn-link-editorial" style="min-height:auto;padding:0;">Edit</a>
+                        </td>
                       </tr>
                     <?php endforeach; ?>
                   </tbody>

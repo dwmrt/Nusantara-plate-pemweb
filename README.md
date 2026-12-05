@@ -41,8 +41,13 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 - Halaman **Detail Artikel** (`detail-artikel.php`) menampilkan foto besar, cerita asal-usul, spesifikasi resep (porsi, waktu masak, kesulitan, narasumber), daftar bahan dengan checklist interaktif, langkah memasak bernomor, info penulis, resep terkait, dan pencatatan jumlah pembaca (`views`) otomatis per sesi.
 - Integrasi tautan dari Beranda, navbar utama (`Beranda`, `Tentang`, `Artikel`, `Galeri`, `Kontak`), dan tabel dashboard menuju halaman publik terkait.
 
-### Tahap 5 sampai 8 (Rencana Sesuai `prd.md`)
-- **Tahap 5:** Dashboard & CRUD User Login (`user/`).
+### Tahap 5 (Selesai)
+- Navigasi segmen User (`includes/user_nav.php`) dan pembaruan Dashboard User (`user/dashboard.php`) dengan pintasan langsung ke **Resep Saya**, **Galeri Saya**, dan **Edit Profil**.
+- Halaman **Edit Profil & Ganti Password** (`user/profil.php`) untuk memperbarui nama, telepon, alamat, foto profil (dengan pemotong foto 1:1, pratinjau sebelum unggah, dan opsi hapus foto), serta ganti password dengan verifikasi password lama (`password_verify()`).
+- Halaman **CRUD Galeri Saya** (`user/galeri.php`) dan **CRUD Resep Saya** (`user/resep.php`) lengkap dengan validasi ganda JS + PHP sesuai PRD Bagian 6.2 (judul, daerah, jenis, asal-usul minimal 100 karakter dengan penghitung huruf, bahan & langkah per baris, porsi, waktu masak, kesulitan, narasumber, dan foto JPG/PNG maks 2 MB).
+- Perlindungan kepemilikan data ketat (`WHERE id = :id AND user_id = :uid`) sehingga perubahan atau penghapusan konten milik user lain lewat manipulasi URL ditolak oleh server, serta dialog konfirmasi hapus menggunakan **SweetAlert2**.
+
+### Tahap 6 sampai 8 (Rencana Sesuai `prd.md`)
 - **Tahap 6:** Dashboard & CRUD Admin (`admin/`) dengan Chart.js, DataTables, dan manajemen Pesan Masuk.
 - **Tahap 7 & 8:** Fitur tambahan (komentar & rating, favorit, cetak resep, export) serta pengujian 14 kriteria penerimaan.
 
@@ -64,15 +69,20 @@ pemrograman-web-UAS/
 │   └── database.php           
 ├── includes/
 │   ├── auth.php
+│   ├── crop_modal.php
 │   ├── footer.php
 │   ├── functions.php
-│   └── header.php
+│   ├── header.php
+│   └── user_nav.php
 ├── uploads/
 │   ├── articles/
 │   ├── gallery/
 │   └── users/
 ├── user/
-│   └── dashboard.php
+│   ├── dashboard.php
+│   ├── galeri.php
+│   ├── profil.php
+│   └── resep.php
 ├── artikel.php
 ├── captcha.php
 ├── database.sql

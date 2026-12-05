@@ -212,3 +212,23 @@ function handle_image_upload(array $file, string $subdir): array
 
     return ['ok' => true, 'filename' => $newName];
 }
+
+/**
+ * Menghapus file foto lama di folder uploads/{subdir} secara aman.
+ */
+function delete_upload_file(?string $filename, string $subdir): void
+{
+    if (empty($filename)) {
+        return;
+    }
+
+    $safeName = basename($filename);
+    if ($safeName === '' || $safeName === '.' || $safeName === '..') {
+        return;
+    }
+
+    $absolutePath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . trim($subdir, '/') . DIRECTORY_SEPARATOR . $safeName;
+    if (is_file($absolutePath)) {
+        @unlink($absolutePath);
+    }
+}

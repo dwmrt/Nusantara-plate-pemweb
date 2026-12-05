@@ -61,10 +61,17 @@
     </div>
   </div>
 
+  <?php if (!empty($loadSweetAlert)): ?>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" defer></script>
+  <?php endif; ?>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-  <script src="<?= e($footerBasePath) ?>assets/js/main.js" defer></script>
-  <script type="module" src="<?= e($footerBasePath) ?>assets/js/animations.js"></script>
+  <?php
+  $mainJsVer = @filemtime(dirname(__DIR__) . '/assets/js/main.js') ?: '1';
+  $animJsVer = @filemtime(dirname(__DIR__) . '/assets/js/animations.js') ?: '1';
+  ?>
+  <script src="<?= e($footerBasePath) ?>assets/js/main.js?v=<?= e((string) $mainJsVer) ?>" defer></script>
+  <script type="module" src="<?= e($footerBasePath) ?>assets/js/animations.js?v=<?= e((string) $animJsVer) ?>"></script>
 </body>
 </html>

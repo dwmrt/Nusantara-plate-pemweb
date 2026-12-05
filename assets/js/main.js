@@ -292,6 +292,374 @@
     });
   }
 
+  // Komponen pemotong foto profil 1:1 bersama (dipakai di register.php dan user/profil.php).
+  const createAvatarCropper = (fotoEl, errorId, setErrorFn, options) => {
+    const opts = options || {};
+    const previewWrap = document.getElementById('fotoPreviewWrap');
+    const previewImg = opts.previewImgEl || document.getElementById('fotoPreviewImg');
+    const previewName = document.getElementById('fotoPreviewName');
+    const previewClear = document.getElementById('fotoPreviewClear');
+    const fotoReCropBtn = document.getElementById('fotoReCropBtn');
+
+    const cropBackdrop = document.getElementById('cropModalBackdrop');
+    const cropCanvas = document.getElementById('cropCanvas');
+    const cropZoomRange = document.getElementById('cropZoomRange');
+    const cropZoomValue = document.getElementById('cropZoomValue');
+    const cropApplyBtn = document.getElementById('cropApplyBtn');
+    const cropResetBtn = document.getElementById('cropResetBtn');
+    const cropCancelBtn = document.getElementById('cropCancelBtn');
+    const cropModalClose = document.getElementById('cropModalClose');
+
+    let activePreviewUrl = null;
+    let originalCropImg = null;
+    let originalFileInfo = null;
+    let hasAppliedCrop = false;
+    let cropPendingNewFile = false;
+    let cropLastTrigger = null;
+
+    const cropState = {
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0,
+      dragging: false,
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      startOffsetX: 0,
+      startOffsetY: 0,
+    };
+
+    const hidePhotoPreview = () => {
+      if (activePreviewUrl) {
+        URL.revokeObjectURL(activePreviewUrl);
+        activePreviewUrl = null;
+      }
+      if (previewWrap) previewWrap.hidden = true;
+      if (!opts.previewImgEl && previewImg) {
+        previewImg.removeAttribute('src');
+      }
+      if (previewName) previewName.textContent = '';
+      hasAppliedCrop = false;
+      if (typeof opts.onCleared === 'function') opts.onCleared();
+    };
+
+    const showPhotoPreview = (blobOrFile, displayName) => {
+      if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
+      activePreviewUrl = URL.createObjectURL(blobOrFile);
+      if (previewImg) {
+        previewImg.src = activePreviewUrl;
+        previewImg.hidden = false;
+      }
+      if (previewName) {
+        previewName.textContent =
+          displayName + ' (' + Math.max(1, Math.round(blobOrFile.size / 1024)) + ' KB)';
+      }
+      if (previewWrap) previewWrap.hidden = false;
+    };
+
+    const clampCropOffsets = () => {
+      if (!originalCropImg || !cropCanvas) return;
+      const size = cropCanvas.width;
+      const baseScale = Math.max(size / originalCropImg.naturalWidth, size / originalCropImg.naturalHeight);
+      const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom;
+      const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom;
+      const maxX = Math.max(0, (drawW - size) / 2);
+      const maxY = Math.max(0, (drawH - size) / 2);
+      cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
+      cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
+    };
+
+    const drawCropCanvas = () => {
+      if (!originalCropImg || !cropCanvas) return;
+      const ctx = cropCanvas.getContext('2d');
+      if (!ctx) return;
+
+      clampCropOffsets();
+      const size = cropCanvas.width;
+      const baseScale = Math.max(size / originalCropImg.naturalWidth, size / originalCropImg.naturalHeight);
+      const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom;
+      const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom;
+      const drawX = (size - drawW) / 2 + cropState.offsetX;
+      const drawY = (size - drawH) / 2 + cropState.offsetY;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(originalCropImg, drawX, drawY, drawW, drawH);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(28, 37, 54, 0.56)';
+      ctx.beginPath();
+      ctx.rect(0, 0, size, size);
+      ctx.arc(size / 2, size / 2, size / 2 - 10, 0, Math.PI * 2, true);
+      ctx.fill('evenodd');
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const resetCropTransform = () => {
+      cropState.zoom = 1;
+      cropState.offsetX = 0;
+      cropState.offsetY = 0;
+      if (cropZoomRange) cropZoomRange.value = '1';
+      if (cropZoomValue) cropZoomValue.textContent = '100%';
+      drawCropCanvas();
+    };
+
+    const openCropModal = (isNewSelection, triggerEl) => {
+      if (!cropBackdrop || !originalCropImg) return;
+      cropPendingNewFile = isNewSelection;
+      cropLastTrigger = triggerEl || document.activeElement;
+      if (isNewSelection) {
+        resetCropTransform();
+      } else {
+        drawCropCanvas();
+      }
+      cropBackdrop.hidden = false;
+      document.body.style.overflow = 'hidden';
+      document.dispatchEvent(new CustomEvent('np:modal-open'));
+      if (cropApplyBtn) cropApplyBtn.focus();
+    };
+
+    const closeCropModal = (cancelled) => {
+      if (!cropBackdrop || cropBackdrop.hidden) return;
+      cropBackdrop.hidden = true;
+      document.body.style.overflow = '';
+      document.dispatchEvent(new CustomEvent('np:modal-close'));
+
+      if (cancelled && cropPendingNewFile && !hasAppliedCrop) {
+        if (fotoEl) fotoEl.value = '';
+        originalCropImg = null;
+        originalFileInfo = null;
+        hidePhotoPreview();
+      }
+
+      if (cropLastTrigger && typeof cropLastTrigger.focus === 'function') {
+        cropLastTrigger.focus();
+      }
+    };
+
+    if (cropCanvas) {
+      cropCanvas.addEventListener('pointerdown', (event) => {
+        cropState.dragging = true;
+        cropState.pointerId = event.pointerId;
+        cropState.startX = event.clientX;
+        cropState.startY = event.clientY;
+        cropState.startOffsetX = cropState.offsetX;
+        cropState.startOffsetY = cropState.offsetY;
+        cropCanvas.setPointerCapture(event.pointerId);
+      });
+
+      cropCanvas.addEventListener('pointermove', (event) => {
+        if (!cropState.dragging || event.pointerId !== cropState.pointerId) return;
+        const rect = cropCanvas.getBoundingClientRect();
+        const scaleRatio = rect.width > 0 ? cropCanvas.width / rect.width : 1;
+        cropState.offsetX = cropState.startOffsetX + (event.clientX - cropState.startX) * scaleRatio;
+        cropState.offsetY = cropState.startOffsetY + (event.clientY - cropState.startY) * scaleRatio;
+        drawCropCanvas();
+      });
+
+      const stopDrag = (event) => {
+        if (cropState.dragging && event.pointerId === cropState.pointerId) {
+          cropState.dragging = false;
+          cropState.pointerId = null;
+        }
+      };
+
+      cropCanvas.addEventListener('pointerup', stopDrag);
+      cropCanvas.addEventListener('pointercancel', stopDrag);
+
+      cropCanvas.addEventListener('keydown', (event) => {
+        const step = 10;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          cropState.offsetX -= step;
+          drawCropCanvas();
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          cropState.offsetX += step;
+          drawCropCanvas();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          cropState.offsetY -= step;
+          drawCropCanvas();
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          cropState.offsetY += step;
+          drawCropCanvas();
+        }
+      });
+    }
+
+    if (cropZoomRange) {
+      cropZoomRange.addEventListener('input', () => {
+        cropState.zoom = parseFloat(cropZoomRange.value) || 1;
+        if (cropZoomValue) cropZoomValue.textContent = Math.round(cropState.zoom * 100) + '%';
+        drawCropCanvas();
+      });
+    }
+
+    if (cropResetBtn) cropResetBtn.addEventListener('click', resetCropTransform);
+    if (cropCancelBtn) cropCancelBtn.addEventListener('click', () => closeCropModal(true));
+    if (cropModalClose) cropModalClose.addEventListener('click', () => closeCropModal(true));
+
+    if (cropBackdrop) {
+      cropBackdrop.addEventListener('click', (event) => {
+        if (event.target === cropBackdrop) closeCropModal(true);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !cropBackdrop.hidden) closeCropModal(true);
+      });
+    }
+
+    if (cropApplyBtn) {
+      cropApplyBtn.addEventListener('click', () => {
+        if (!originalCropImg || !cropCanvas || !fotoEl) {
+          closeCropModal(false);
+          return;
+        }
+
+        const outSize = 400;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outSize;
+        outCanvas.height = outSize;
+        const outCtx = outCanvas.getContext('2d');
+        if (!outCtx) {
+          closeCropModal(false);
+          return;
+        }
+
+        clampCropOffsets();
+        const stageSize = cropCanvas.width;
+        const factor = outSize / stageSize;
+        const baseScale = Math.max(stageSize / originalCropImg.naturalWidth, stageSize / originalCropImg.naturalHeight);
+        const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom * factor;
+        const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom * factor;
+        const drawX = (outSize - drawW) / 2 + cropState.offsetX * factor;
+        const drawY = (outSize - drawH) / 2 + cropState.offsetY * factor;
+
+        outCtx.fillStyle = '#FFFFFF';
+        outCtx.fillRect(0, 0, outSize, outSize);
+        outCtx.drawImage(originalCropImg, drawX, drawY, drawW, drawH);
+
+        const mime = originalFileInfo && originalFileInfo.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        const ext = mime === 'image/png' ? '.png' : '.jpg';
+        const baseName = originalFileInfo ? originalFileInfo.baseName : 'foto-profil';
+
+        outCanvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              closeCropModal(true);
+              return;
+            }
+            const croppedFile = new File([blob], baseName + ext, {
+              type: mime,
+              lastModified: Date.now(),
+            });
+
+            if (typeof DataTransfer !== 'undefined') {
+              const dt = new DataTransfer();
+              dt.items.add(croppedFile);
+              fotoEl.files = dt.files;
+            }
+
+            hasAppliedCrop = true;
+            setErrorFn(fotoEl, errorId, '');
+            showPhotoPreview(croppedFile, croppedFile.name);
+            if (typeof opts.onApplied === 'function') opts.onApplied(croppedFile);
+            closeCropModal(false);
+          },
+          mime,
+          0.9
+        );
+      });
+    }
+
+    if (fotoReCropBtn) {
+      fotoReCropBtn.addEventListener('click', () => {
+        if (originalCropImg) openCropModal(false, fotoReCropBtn);
+      });
+    }
+
+    if (previewClear && fotoEl) {
+      previewClear.addEventListener('click', () => {
+        fotoEl.value = '';
+        originalCropImg = null;
+        originalFileInfo = null;
+        hidePhotoPreview();
+        setErrorFn(fotoEl, errorId, '');
+      });
+    }
+
+    const validateFoto = (shouldOpenCropper = false) => {
+      if (!fotoEl || !fotoEl.files || fotoEl.files.length === 0) {
+        setErrorFn(fotoEl, errorId, '');
+        hidePhotoPreview();
+        originalCropImg = null;
+        originalFileInfo = null;
+        return true;
+      }
+
+      const file = fotoEl.files[0];
+      const allowedTypes = ['image/jpeg', 'image/pjpeg', 'image/png'];
+      const lowerName = (file.name || '').toLowerCase();
+      const hasAllowedExt = lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.png');
+      const hasAllowedMime = file.type === '' || allowedTypes.includes(file.type);
+
+      if (!hasAllowedMime || !hasAllowedExt) {
+        hidePhotoPreview();
+        originalCropImg = null;
+        originalFileInfo = null;
+        setErrorFn(fotoEl, errorId, 'Format foto harus JPG atau PNG (file PDF atau format lain ditolak).');
+        return false;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        hidePhotoPreview();
+        originalCropImg = null;
+        originalFileInfo = null;
+        setErrorFn(fotoEl, errorId, 'Ukuran foto maksimal 2 MB.');
+        return false;
+      }
+
+      setErrorFn(fotoEl, errorId, '');
+
+      if (shouldOpenCropper && cropBackdrop && cropCanvas) {
+        const tempUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(tempUrl);
+          originalCropImg = img;
+          originalFileInfo = {
+            type: file.type,
+            baseName: (file.name || 'foto-profil').replace(/\.[^.]+$/, ''),
+          };
+          hasAppliedCrop = false;
+          openCropModal(true, fotoEl);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(tempUrl);
+          setErrorFn(fotoEl, errorId, 'File gambar tidak dapat dibaca. Pilih foto JPG atau PNG lain.');
+        };
+        img.src = tempUrl;
+      } else if (!hasAppliedCrop) {
+        showPhotoPreview(file, file.name);
+      }
+
+      return true;
+    };
+
+    if (fotoEl) {
+      fotoEl.addEventListener('change', () => validateFoto(true));
+    }
+
+    return { validateFoto };
+  };
+
   // Validasi sisi klien, preview foto, show/hide password, dan refresh captcha untuk Register (FR-07).
   const registerForm = document.getElementById('registerForm');
   const registerSubmitBtn = document.getElementById('registerSubmitBtn');
@@ -307,20 +675,6 @@
     const captchaEl = document.getElementById('reg_captcha');
     const captchaImg = document.getElementById('captchaImg');
     const captchaRefreshBtn = document.getElementById('captchaRefreshBtn');
-    const previewWrap = document.getElementById('fotoPreviewWrap');
-    const previewImg = document.getElementById('fotoPreviewImg');
-    const previewName = document.getElementById('fotoPreviewName');
-    const previewClear = document.getElementById('fotoPreviewClear');
-    const fotoReCropBtn = document.getElementById('fotoReCropBtn');
-
-    const cropBackdrop = document.getElementById('cropModalBackdrop');
-    const cropCanvas = document.getElementById('cropCanvas');
-    const cropZoomRange = document.getElementById('cropZoomRange');
-    const cropZoomValue = document.getElementById('cropZoomValue');
-    const cropApplyBtn = document.getElementById('cropApplyBtn');
-    const cropResetBtn = document.getElementById('cropResetBtn');
-    const cropCancelBtn = document.getElementById('cropCancelBtn');
-    const cropModalClose = document.getElementById('cropModalClose');
 
     const setRegError = (input, errorId, message) => {
       const errEl = document.getElementById(errorId);
@@ -372,11 +726,11 @@
     const validateRegAlamat = () => {
       const val = (alamatEl ? alamatEl.value : '').trim();
       if (!val) {
-        setRegError(alamatEl, 'reg_alamat_err', 'Alamat wajib diisi.');
+        setRegError(alamatEl, 'reg_alamat_err', 'Kota / domisili wajib diisi.');
         return false;
       }
-      if (val.length < 5) {
-        setRegError(alamatEl, 'reg_alamat_err', 'Alamat terlalu singkat, tulis minimal 5 karakter.');
+      if (val.length < 3) {
+        setRegError(alamatEl, 'reg_alamat_err', 'Kota / domisili terlalu singkat, tulis minimal 3 karakter.');
         return false;
       }
       setRegError(alamatEl, 'reg_alamat_err', '');
@@ -458,376 +812,7 @@
       return true;
     };
 
-    let activePreviewUrl = null;
-    let originalCropImg = null;
-    let originalFileInfo = null;
-    let hasAppliedCrop = false;
-    let cropPendingNewFile = false;
-    let cropLastTrigger = null;
-
-    const cropState = {
-      zoom: 1,
-      offsetX: 0,
-      offsetY: 0,
-      dragging: false,
-      pointerId: null,
-      startX: 0,
-      startY: 0,
-      startOffsetX: 0,
-      startOffsetY: 0,
-    };
-
-    const hidePhotoPreview = () => {
-      if (activePreviewUrl) {
-        URL.revokeObjectURL(activePreviewUrl);
-        activePreviewUrl = null;
-      }
-      if (previewWrap) {
-        previewWrap.hidden = true;
-      }
-      if (previewImg) {
-        previewImg.removeAttribute('src');
-      }
-      if (previewName) {
-        previewName.textContent = '';
-      }
-      hasAppliedCrop = false;
-    };
-
-    const showPhotoPreview = (blobOrFile, displayName) => {
-      if (!previewWrap || !previewImg || !previewName) {
-        return;
-      }
-      if (activePreviewUrl) {
-        URL.revokeObjectURL(activePreviewUrl);
-      }
-      activePreviewUrl = URL.createObjectURL(blobOrFile);
-      previewImg.src = activePreviewUrl;
-      previewName.textContent =
-        displayName + ' (' + Math.max(1, Math.round(blobOrFile.size / 1024)) + ' KB)';
-      previewWrap.hidden = false;
-    };
-
-    const clampCropOffsets = () => {
-      if (!originalCropImg || !cropCanvas) {
-        return;
-      }
-      const size = cropCanvas.width;
-      const baseScale = Math.max(size / originalCropImg.naturalWidth, size / originalCropImg.naturalHeight);
-      const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom;
-      const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom;
-      const maxX = Math.max(0, (drawW - size) / 2);
-      const maxY = Math.max(0, (drawH - size) / 2);
-      cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
-      cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
-    };
-
-    const drawCropCanvas = () => {
-      if (!originalCropImg || !cropCanvas) {
-        return;
-      }
-      const ctx = cropCanvas.getContext('2d');
-      if (!ctx) {
-        return;
-      }
-
-      clampCropOffsets();
-      const size = cropCanvas.width;
-      const baseScale = Math.max(size / originalCropImg.naturalWidth, size / originalCropImg.naturalHeight);
-      const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom;
-      const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom;
-      const drawX = (size - drawW) / 2 + cropState.offsetX;
-      const drawY = (size - drawH) / 2 + cropState.offsetY;
-
-      ctx.clearRect(0, 0, size, size);
-      ctx.drawImage(originalCropImg, drawX, drawY, drawW, drawH);
-
-      // Lapisan masker lingkaran gaya foto profil media sosial.
-      ctx.save();
-      ctx.fillStyle = 'rgba(28, 37, 54, 0.56)';
-      ctx.beginPath();
-      ctx.rect(0, 0, size, size);
-      ctx.arc(size / 2, size / 2, size / 2 - 10, 0, Math.PI * 2, true);
-      ctx.fill('evenodd');
-
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, size / 2 - 10, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    };
-
-    const resetCropTransform = () => {
-      cropState.zoom = 1;
-      cropState.offsetX = 0;
-      cropState.offsetY = 0;
-      if (cropZoomRange) {
-        cropZoomRange.value = '1';
-      }
-      if (cropZoomValue) {
-        cropZoomValue.textContent = '100%';
-      }
-      drawCropCanvas();
-    };
-
-    const openCropModal = (isNewSelection, triggerEl) => {
-      if (!cropBackdrop || !originalCropImg) {
-        return;
-      }
-      cropPendingNewFile = isNewSelection;
-      cropLastTrigger = triggerEl || document.activeElement;
-      if (isNewSelection) {
-        resetCropTransform();
-      } else {
-        drawCropCanvas();
-      }
-      cropBackdrop.hidden = false;
-      document.body.style.overflow = 'hidden';
-      document.dispatchEvent(new CustomEvent('np:modal-open'));
-      if (cropApplyBtn) {
-        cropApplyBtn.focus();
-      }
-    };
-
-    const closeCropModal = (cancelled) => {
-      if (!cropBackdrop || cropBackdrop.hidden) {
-        return;
-      }
-      cropBackdrop.hidden = true;
-      document.body.style.overflow = '';
-      document.dispatchEvent(new CustomEvent('np:modal-close'));
-
-      if (cancelled && cropPendingNewFile && !hasAppliedCrop) {
-        if (fotoEl) {
-          fotoEl.value = '';
-        }
-        originalCropImg = null;
-        originalFileInfo = null;
-        hidePhotoPreview();
-      }
-
-      if (cropLastTrigger && typeof cropLastTrigger.focus === 'function') {
-        cropLastTrigger.focus();
-      }
-    };
-
-    if (cropCanvas) {
-      cropCanvas.addEventListener('pointerdown', (event) => {
-        cropState.dragging = true;
-        cropState.pointerId = event.pointerId;
-        cropState.startX = event.clientX;
-        cropState.startY = event.clientY;
-        cropState.startOffsetX = cropState.offsetX;
-        cropState.startOffsetY = cropState.offsetY;
-        cropCanvas.setPointerCapture(event.pointerId);
-      });
-
-      cropCanvas.addEventListener('pointermove', (event) => {
-        if (!cropState.dragging || event.pointerId !== cropState.pointerId) {
-          return;
-        }
-        const rect = cropCanvas.getBoundingClientRect();
-        const scaleRatio = rect.width > 0 ? cropCanvas.width / rect.width : 1;
-        cropState.offsetX = cropState.startOffsetX + (event.clientX - cropState.startX) * scaleRatio;
-        cropState.offsetY = cropState.startOffsetY + (event.clientY - cropState.startY) * scaleRatio;
-        drawCropCanvas();
-      });
-
-      const stopDrag = (event) => {
-        if (cropState.dragging && event.pointerId === cropState.pointerId) {
-          cropState.dragging = false;
-          cropState.pointerId = null;
-        }
-      };
-
-      cropCanvas.addEventListener('pointerup', stopDrag);
-      cropCanvas.addEventListener('pointercancel', stopDrag);
-
-      cropCanvas.addEventListener('keydown', (event) => {
-        const step = 10;
-        if (event.key === 'ArrowLeft') {
-          event.preventDefault();
-          cropState.offsetX -= step;
-          drawCropCanvas();
-        } else if (event.key === 'ArrowRight') {
-          event.preventDefault();
-          cropState.offsetX += step;
-          drawCropCanvas();
-        } else if (event.key === 'ArrowUp') {
-          event.preventDefault();
-          cropState.offsetY -= step;
-          drawCropCanvas();
-        } else if (event.key === 'ArrowDown') {
-          event.preventDefault();
-          cropState.offsetY += step;
-          drawCropCanvas();
-        }
-      });
-    }
-
-    if (cropZoomRange) {
-      cropZoomRange.addEventListener('input', () => {
-        cropState.zoom = parseFloat(cropZoomRange.value) || 1;
-        if (cropZoomValue) {
-          cropZoomValue.textContent = Math.round(cropState.zoom * 100) + '%';
-        }
-        drawCropCanvas();
-      });
-    }
-
-    if (cropResetBtn) {
-      cropResetBtn.addEventListener('click', resetCropTransform);
-    }
-
-    if (cropCancelBtn) {
-      cropCancelBtn.addEventListener('click', () => closeCropModal(true));
-    }
-
-    if (cropModalClose) {
-      cropModalClose.addEventListener('click', () => closeCropModal(true));
-    }
-
-    if (cropBackdrop) {
-      cropBackdrop.addEventListener('click', (event) => {
-        if (event.target === cropBackdrop) {
-          closeCropModal(true);
-        }
-      });
-
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !cropBackdrop.hidden) {
-          closeCropModal(true);
-        }
-      });
-    }
-
-    if (cropApplyBtn) {
-      cropApplyBtn.addEventListener('click', () => {
-        if (!originalCropImg || !cropCanvas || !fotoEl) {
-          closeCropModal(false);
-          return;
-        }
-
-        const outSize = 400;
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = outSize;
-        outCanvas.height = outSize;
-        const outCtx = outCanvas.getContext('2d');
-        if (!outCtx) {
-          closeCropModal(false);
-          return;
-        }
-
-        clampCropOffsets();
-        const stageSize = cropCanvas.width;
-        const factor = outSize / stageSize;
-        const baseScale = Math.max(stageSize / originalCropImg.naturalWidth, stageSize / originalCropImg.naturalHeight);
-        const drawW = originalCropImg.naturalWidth * baseScale * cropState.zoom * factor;
-        const drawH = originalCropImg.naturalHeight * baseScale * cropState.zoom * factor;
-        const drawX = (outSize - drawW) / 2 + cropState.offsetX * factor;
-        const drawY = (outSize - drawH) / 2 + cropState.offsetY * factor;
-
-        outCtx.fillStyle = '#FFFFFF';
-        outCtx.fillRect(0, 0, outSize, outSize);
-        outCtx.drawImage(originalCropImg, drawX, drawY, drawW, drawH);
-
-        const mime = originalFileInfo && originalFileInfo.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        const ext = mime === 'image/png' ? '.png' : '.jpg';
-        const baseName = originalFileInfo ? originalFileInfo.baseName : 'foto-profil';
-
-        outCanvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              closeCropModal(true);
-              return;
-            }
-            const croppedFile = new File([blob], baseName + ext, {
-              type: mime,
-              lastModified: Date.now(),
-            });
-
-            if (typeof DataTransfer !== 'undefined') {
-              const dt = new DataTransfer();
-              dt.items.add(croppedFile);
-              fotoEl.files = dt.files;
-            }
-
-            hasAppliedCrop = true;
-            setRegError(fotoEl, 'reg_foto_err', '');
-            showPhotoPreview(croppedFile, croppedFile.name);
-            closeCropModal(false);
-          },
-          mime,
-          0.9
-        );
-      });
-    }
-
-    if (fotoReCropBtn) {
-      fotoReCropBtn.addEventListener('click', () => {
-        if (originalCropImg) {
-          openCropModal(false, fotoReCropBtn);
-        }
-      });
-    }
-
-    const validateRegFoto = (shouldOpenCropper = false) => {
-      if (!fotoEl || !fotoEl.files || fotoEl.files.length === 0) {
-        setRegError(fotoEl, 'reg_foto_err', '');
-        hidePhotoPreview();
-        originalCropImg = null;
-        originalFileInfo = null;
-        return true;
-      }
-
-      const file = fotoEl.files[0];
-      const allowedTypes = ['image/jpeg', 'image/png'];
-      const lowerName = (file.name || '').toLowerCase();
-      const hasAllowedExt = lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.png');
-
-      if (!allowedTypes.includes(file.type) || !hasAllowedExt) {
-        hidePhotoPreview();
-        originalCropImg = null;
-        originalFileInfo = null;
-        setRegError(fotoEl, 'reg_foto_err', 'Format foto harus JPG atau PNG (file PDF atau format lain ditolak).');
-        return false;
-      }
-
-      if (file.size > 2 * 1024 * 1024) {
-        hidePhotoPreview();
-        originalCropImg = null;
-        originalFileInfo = null;
-        setRegError(fotoEl, 'reg_foto_err', 'Ukuran foto maksimal 2 MB.');
-        return false;
-      }
-
-      setRegError(fotoEl, 'reg_foto_err', '');
-
-      if (shouldOpenCropper && cropBackdrop && cropCanvas) {
-        const tempUrl = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-          URL.revokeObjectURL(tempUrl);
-          originalCropImg = img;
-          originalFileInfo = {
-            type: file.type,
-            baseName: (file.name || 'foto-profil').replace(/\.[^.]+$/, ''),
-          };
-          hasAppliedCrop = false;
-          openCropModal(true, fotoEl);
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(tempUrl);
-          setRegError(fotoEl, 'reg_foto_err', 'File gambar tidak dapat dibaca. Pilih foto JPG atau PNG lain.');
-        };
-        img.src = tempUrl;
-      } else if (!hasAppliedCrop) {
-        showPhotoPreview(file, file.name);
-      }
-
-      return true;
-    };
+    const regCropper = createAvatarCropper(fotoEl, 'reg_foto_err', setRegError);
 
     if (captchaRefreshBtn && captchaImg) {
       captchaRefreshBtn.addEventListener('click', () => {
@@ -837,16 +822,6 @@
           captchaEl.focus();
         }
         setRegError(captchaEl, 'reg_captcha_err', '');
-      });
-    }
-
-    if (previewClear && fotoEl) {
-      previewClear.addEventListener('click', () => {
-        fotoEl.value = '';
-        originalCropImg = null;
-        originalFileInfo = null;
-        hidePhotoPreview();
-        setRegError(fotoEl, 'reg_foto_err', '');
       });
     }
 
@@ -864,7 +839,6 @@
       });
     }
     if (passConfirmEl) passConfirmEl.addEventListener('input', validateRegPasswordConfirm);
-    if (fotoEl) fotoEl.addEventListener('change', () => validateRegFoto(true));
     if (captchaEl) captchaEl.addEventListener('input', validateRegCaptcha);
 
     window.addEventListener('pageshow', () => {
@@ -882,7 +856,7 @@
         { ok: validateRegEmail(), el: emailEl },
         { ok: validateRegPassword(), el: passEl },
         { ok: validateRegPasswordConfirm(), el: passConfirmEl },
-        { ok: validateRegFoto(), el: fotoEl },
+        { ok: regCropper.validateFoto(false), el: fotoEl },
         { ok: validateRegCaptcha(), el: captchaEl },
       ];
 
@@ -994,6 +968,690 @@
       loginSubmitBtn.textContent = 'Memeriksa akun...';
     });
   }
+
+  // Helper validasi field dan validasi file gambar JPG/PNG maksimal 2 MB untuk form User & Admin.
+  const setFormFieldError = (input, errorId, message) => {
+    const errEl = errorId ? document.getElementById(errorId) : null;
+    if (errEl) {
+      errEl.textContent = message;
+    }
+    if (input) {
+      input.classList.toggle('is-invalid', Boolean(message));
+      if (message) {
+        input.setAttribute('aria-invalid', 'true');
+      } else {
+        input.removeAttribute('aria-invalid');
+      }
+    }
+  };
+
+  const validateImageFile = (input, errorId, required) => {
+    const file = input && input.files && input.files[0] ? input.files[0] : null;
+    if (!file) {
+      if (required) {
+        setFormFieldError(input, errorId, 'Foto makanan wajib diunggah (JPG atau PNG, maksimal 2 MB).');
+        return false;
+      }
+      setFormFieldError(input, errorId, '');
+      return true;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png'];
+    const lowerName = (file.name || '').toLowerCase();
+    const validExt = /\.(jpe?g|png)$/.test(lowerName);
+    if (!allowedTypes.includes(file.type) || !validExt) {
+      setFormFieldError(input, errorId, 'Format foto harus JPG atau PNG.');
+      return false;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setFormFieldError(input, errorId, 'Ukuran foto maksimal 2 MB.');
+      return false;
+    }
+
+    setFormFieldError(input, errorId, '');
+    return true;
+  };
+
+  // Preview otomatis sebelum upload untuk input file dengan atribut data-image-preview.
+  document.querySelectorAll('input[type="file"][data-image-preview]').forEach((fileInput) => {
+    const previewId = fileInput.getAttribute('data-image-preview');
+    const previewBox = previewId ? document.getElementById(previewId) : null;
+    const errId = (fileInput.getAttribute('aria-describedby') || '')
+      .split(/\s+/)
+      .find((id) => id.endsWith('_err'));
+
+    let objectUrl = null;
+
+    fileInput.addEventListener('change', () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+
+      const file = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+      if (!file) {
+        if (previewBox) previewBox.hidden = true;
+        setFormFieldError(fileInput, errId, '');
+        return;
+      }
+
+      if (!validateImageFile(fileInput, errId, false)) {
+        if (previewBox) previewBox.hidden = true;
+        return;
+      }
+
+      if (previewBox) {
+        const img = previewBox.querySelector('img');
+        const nameEl = previewBox.querySelector('.upload-preview-name');
+        objectUrl = URL.createObjectURL(file);
+        if (img) img.src = objectUrl;
+        if (nameEl) nameEl.textContent = file.name;
+        previewBox.hidden = false;
+      }
+    });
+  });
+
+  // Validasi form Edit Profil (FR-11).
+  const profileEditForm = document.getElementById('profileEditForm');
+  const profileSubmitBtn = document.getElementById('profileSubmitBtn');
+  if (profileEditForm && profileSubmitBtn) {
+    const namaEl = document.getElementById('prof_nama');
+    const telpEl = document.getElementById('prof_telp');
+    const alamatEl = document.getElementById('prof_alamat');
+    const fotoEl = document.getElementById('prof_foto');
+    const hapusFotoEl = document.getElementById('prof_hapus_foto');
+    const avatarCurrent = document.getElementById('profileAvatarCurrent');
+    const avatarFallback = document.getElementById('profileAvatarFallback');
+    const originalAvatarSrc = avatarCurrent ? avatarCurrent.getAttribute('data-original-src') || '' : '';
+
+    const avatarMenuToggle = document.getElementById('avatarMenuToggle');
+    const avatarActionMenu = document.getElementById('avatarActionMenu');
+    const avatarChooseBtn = document.getElementById('avatarChooseBtn');
+    const avatarRemoveBtn = document.getElementById('avatarRemoveBtn');
+    const avatarRemoveNotice = document.getElementById('avatarRemoveNotice');
+    const avatarUndoRemoveBtn = document.getElementById('avatarUndoRemoveBtn');
+    const avatarPickerWrap = avatarMenuToggle ? avatarMenuToggle.closest('.avatar-picker-wrap') : null;
+
+    let hasStagedAvatar = false;
+
+    const syncRemoveOptionVisibility = () => {
+      if (!avatarRemoveBtn) return;
+      const markedRemoved = Boolean(hapusFotoEl && hapusFotoEl.value === '1');
+      const hasVisiblePhoto = hasStagedAvatar || (Boolean(originalAvatarSrc) && !markedRemoved);
+      avatarRemoveBtn.hidden = !hasVisiblePhoto;
+    };
+
+    const closeAvatarMenu = () => {
+      if (!avatarActionMenu || !avatarMenuToggle) return;
+      avatarActionMenu.hidden = true;
+      avatarMenuToggle.setAttribute('aria-expanded', 'false');
+    };
+
+    const openAvatarMenu = () => {
+      if (!avatarActionMenu || !avatarMenuToggle) return;
+      syncRemoveOptionVisibility();
+      avatarActionMenu.hidden = false;
+      avatarMenuToggle.setAttribute('aria-expanded', 'true');
+      if (avatarChooseBtn) avatarChooseBtn.focus();
+    };
+
+    const restoreSavedAvatar = () => {
+      hasStagedAvatar = false;
+      const markedRemoved = Boolean(hapusFotoEl && hapusFotoEl.value === '1');
+      if (avatarCurrent) {
+        if (originalAvatarSrc && !markedRemoved) {
+          avatarCurrent.src = originalAvatarSrc;
+          avatarCurrent.hidden = false;
+        } else {
+          avatarCurrent.hidden = true;
+        }
+      }
+      if (avatarFallback) {
+        avatarFallback.hidden = Boolean(originalAvatarSrc && !markedRemoved);
+      }
+      if (avatarRemoveNotice) {
+        avatarRemoveNotice.hidden = !(Boolean(originalAvatarSrc) && markedRemoved);
+      }
+      syncRemoveOptionVisibility();
+    };
+
+    const profileCropper = createAvatarCropper(fotoEl, 'prof_foto_err', setFormFieldError, {
+      previewImgEl: avatarCurrent,
+      onApplied: () => {
+        hasStagedAvatar = true;
+        if (hapusFotoEl) hapusFotoEl.value = '0';
+        if (avatarRemoveNotice) avatarRemoveNotice.hidden = true;
+        if (avatarFallback) avatarFallback.hidden = true;
+        syncRemoveOptionVisibility();
+      },
+      onCleared: restoreSavedAvatar,
+    });
+
+    if (avatarMenuToggle && avatarActionMenu) {
+      avatarMenuToggle.addEventListener('click', () => {
+        if (avatarActionMenu.hidden) {
+          openAvatarMenu();
+        } else {
+          closeAvatarMenu();
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!avatarActionMenu.hidden && avatarPickerWrap && !avatarPickerWrap.contains(event.target)) {
+          closeAvatarMenu();
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !avatarActionMenu.hidden) {
+          closeAvatarMenu();
+          avatarMenuToggle.focus();
+        }
+      });
+    }
+
+    if (avatarChooseBtn && fotoEl) {
+      avatarChooseBtn.addEventListener('click', () => {
+        closeAvatarMenu();
+        fotoEl.click();
+      });
+    }
+
+    if (avatarRemoveBtn) {
+      avatarRemoveBtn.addEventListener('click', () => {
+        closeAvatarMenu();
+        if (fotoEl) fotoEl.value = '';
+        hasStagedAvatar = false;
+        const previewWrap = document.getElementById('fotoPreviewWrap');
+        if (previewWrap) previewWrap.hidden = true;
+        if (hapusFotoEl) {
+          hapusFotoEl.value = originalAvatarSrc ? '1' : '0';
+        }
+        setFormFieldError(fotoEl, 'prof_foto_err', '');
+        restoreSavedAvatar();
+      });
+    }
+
+    if (avatarUndoRemoveBtn) {
+      avatarUndoRemoveBtn.addEventListener('click', () => {
+        if (hapusFotoEl) hapusFotoEl.value = '0';
+        restoreSavedAvatar();
+      });
+    }
+
+    const checkNama = () => {
+      const val = (namaEl ? namaEl.value : '').trim();
+      if (!val) {
+        setFormFieldError(namaEl, 'prof_nama_err', 'Nama lengkap wajib diisi.');
+        return false;
+      }
+      if (!/^[\p{L}\s]{2,100}$/u.test(val)) {
+        setFormFieldError(namaEl, 'prof_nama_err', 'Nama hanya boleh berisi huruf dan spasi (2 sampai 100 karakter).');
+        return false;
+      }
+      setFormFieldError(namaEl, 'prof_nama_err', '');
+      return true;
+    };
+
+    const checkTelp = () => {
+      const val = (telpEl ? telpEl.value : '').trim().replace(/[\s-]+/g, '');
+      if (!val) {
+        setFormFieldError(telpEl, 'prof_telp_err', 'Nomor telepon wajib diisi.');
+        return false;
+      }
+      if (!/^(08|\+62)[0-9]{8,11}$/.test(val)) {
+        setFormFieldError(telpEl, 'prof_telp_err', 'Nomor telepon harus diawali 08 atau +62 dengan total 10 sampai 13 digit angka.');
+        return false;
+      }
+      setFormFieldError(telpEl, 'prof_telp_err', '');
+      return true;
+    };
+
+    const checkAlamat = () => {
+      const val = (alamatEl ? alamatEl.value : '').trim();
+      if (!val) {
+        setFormFieldError(alamatEl, 'prof_alamat_err', 'Kota / domisili wajib diisi.');
+        return false;
+      }
+      if (val.length < 3) {
+        setFormFieldError(alamatEl, 'prof_alamat_err', 'Kota / domisili minimal terdiri dari 3 karakter.');
+        return false;
+      }
+      setFormFieldError(alamatEl, 'prof_alamat_err', '');
+      return true;
+    };
+
+    if (namaEl) namaEl.addEventListener('input', checkNama);
+    if (telpEl) telpEl.addEventListener('input', checkTelp);
+    if (alamatEl) alamatEl.addEventListener('input', checkAlamat);
+
+    window.addEventListener('pageshow', () => {
+      profileSubmitBtn.disabled = false;
+      profileSubmitBtn.removeAttribute('aria-busy');
+      profileSubmitBtn.textContent = 'Simpan Perubahan Profil';
+    });
+
+    profileEditForm.addEventListener('submit', (event) => {
+      const checks = [
+        [checkNama(), namaEl],
+        [checkTelp(), telpEl],
+        [checkAlamat(), alamatEl],
+        [profileCropper.validateFoto(false), fotoEl],
+      ];
+      const firstFail = checks.find(([ok]) => !ok);
+      if (firstFail) {
+        event.preventDefault();
+        if (firstFail[1]) firstFail[1].focus();
+        return;
+      }
+      profileSubmitBtn.disabled = true;
+      profileSubmitBtn.setAttribute('aria-busy', 'true');
+      profileSubmitBtn.textContent = 'Menyimpan profil...';
+    });
+  }
+
+  // Validasi form Ganti Password (FR-11).
+  const passwordChangeForm = document.getElementById('passwordChangeForm');
+  const passwordSubmitBtn = document.getElementById('passwordSubmitBtn');
+  if (passwordChangeForm && passwordSubmitBtn) {
+    const oldEl = document.getElementById('pw_lama');
+    const newEl = document.getElementById('pw_baru');
+    const confEl = document.getElementById('pw_konfirmasi');
+
+    const checkOld = () => {
+      if (!(oldEl ? oldEl.value : '')) {
+        setFormFieldError(oldEl, 'pw_lama_err', 'Password lama wajib diisi.');
+        return false;
+      }
+      setFormFieldError(oldEl, 'pw_lama_err', '');
+      return true;
+    };
+
+    const checkNew = () => {
+      const val = newEl ? newEl.value : '';
+      if (!val) {
+        setFormFieldError(newEl, 'pw_baru_err', 'Password baru wajib diisi.');
+        return false;
+      }
+      if (val.length < 8) {
+        setFormFieldError(newEl, 'pw_baru_err', 'Password baru minimal terdiri dari 8 karakter.');
+        return false;
+      }
+      setFormFieldError(newEl, 'pw_baru_err', '');
+      return true;
+    };
+
+    const checkConf = () => {
+      const val = confEl ? confEl.value : '';
+      if (!val) {
+        setFormFieldError(confEl, 'pw_konfirmasi_err', 'Konfirmasi password baru wajib diisi.');
+        return false;
+      }
+      if (val !== (newEl ? newEl.value : '')) {
+        setFormFieldError(confEl, 'pw_konfirmasi_err', 'Konfirmasi password baru tidak sama dengan password baru.');
+        return false;
+      }
+      setFormFieldError(confEl, 'pw_konfirmasi_err', '');
+      return true;
+    };
+
+    if (oldEl) oldEl.addEventListener('input', checkOld);
+    if (newEl) {
+      newEl.addEventListener('input', () => {
+        checkNew();
+        if (confEl && confEl.value) checkConf();
+      });
+    }
+    if (confEl) confEl.addEventListener('input', checkConf);
+
+    window.addEventListener('pageshow', () => {
+      passwordSubmitBtn.disabled = false;
+      passwordSubmitBtn.removeAttribute('aria-busy');
+      passwordSubmitBtn.textContent = 'Perbarui Password';
+    });
+
+    passwordChangeForm.addEventListener('submit', (event) => {
+      const checks = [
+        [checkOld(), oldEl],
+        [checkNew(), newEl],
+        [checkConf(), confEl],
+      ];
+      const firstFail = checks.find(([ok]) => !ok);
+      if (firstFail) {
+        event.preventDefault();
+        if (firstFail[1]) firstFail[1].focus();
+        return;
+      }
+      passwordSubmitBtn.disabled = true;
+      passwordSubmitBtn.setAttribute('aria-busy', 'true');
+      passwordSubmitBtn.textContent = 'Memperbarui password...';
+    });
+  }
+
+  // Validasi form Galeri User (FR-12).
+  const userGalleryForm = document.getElementById('userGalleryForm');
+  const gallerySubmitBtn = document.getElementById('gallerySubmitBtn');
+  if (userGalleryForm && gallerySubmitBtn) {
+    const isCreate = userGalleryForm.getAttribute('data-mode') !== 'edit';
+    const namaEl = document.getElementById('gal_nama');
+    const daerahEl = document.getElementById('gal_daerah');
+    const katEl = document.getElementById('gal_kategori');
+    const fotoEl = document.getElementById('gal_foto');
+    const defaultLabel = gallerySubmitBtn.textContent || 'Simpan';
+
+    const checkGalNama = () => {
+      const val = (namaEl ? namaEl.value : '').trim();
+      if (!val) {
+        setFormFieldError(namaEl, 'gal_nama_err', 'Nama makanan wajib diisi.');
+        return false;
+      }
+      if (val.length < 2 || val.length > 150) {
+        setFormFieldError(namaEl, 'gal_nama_err', 'Nama makanan harus 2 sampai 150 karakter.');
+        return false;
+      }
+      setFormFieldError(namaEl, 'gal_nama_err', '');
+      return true;
+    };
+
+    const checkGalDaerah = () => {
+      if (!(daerahEl ? daerahEl.value : '').trim()) {
+        setFormFieldError(daerahEl, 'gal_daerah_err', 'Silakan pilih daerah asal.');
+        return false;
+      }
+      setFormFieldError(daerahEl, 'gal_daerah_err', '');
+      return true;
+    };
+
+    const checkGalKat = () => {
+      if (!(katEl ? katEl.value : '').trim()) {
+        setFormFieldError(katEl, 'gal_kategori_err', 'Silakan pilih jenis makanan.');
+        return false;
+      }
+      setFormFieldError(katEl, 'gal_kategori_err', '');
+      return true;
+    };
+
+    if (namaEl) namaEl.addEventListener('input', checkGalNama);
+    if (daerahEl) daerahEl.addEventListener('change', checkGalDaerah);
+    if (katEl) katEl.addEventListener('change', checkGalKat);
+
+    window.addEventListener('pageshow', () => {
+      gallerySubmitBtn.disabled = false;
+      gallerySubmitBtn.removeAttribute('aria-busy');
+      gallerySubmitBtn.textContent = defaultLabel;
+    });
+
+    userGalleryForm.addEventListener('submit', (event) => {
+      const checks = [
+        [checkGalNama(), namaEl],
+        [checkGalDaerah(), daerahEl],
+        [checkGalKat(), katEl],
+        [validateImageFile(fotoEl, 'gal_foto_err', isCreate), fotoEl],
+      ];
+      const firstFail = checks.find(([ok]) => !ok);
+      if (firstFail) {
+        event.preventDefault();
+        if (firstFail[1]) firstFail[1].focus();
+        return;
+      }
+      gallerySubmitBtn.disabled = true;
+      gallerySubmitBtn.setAttribute('aria-busy', 'true');
+      gallerySubmitBtn.textContent = 'Menyimpan foto...';
+    });
+  }
+
+  // Validasi form Artikel Resep User sesuai PRD Bagian 6.2 (FR-13).
+  const userArticleForm = document.getElementById('userArticleForm');
+  const articleSubmitBtn = document.getElementById('articleSubmitBtn');
+  if (userArticleForm && articleSubmitBtn) {
+    const judulEl = document.getElementById('art_judul');
+    const daerahEl = document.getElementById('art_daerah');
+    const katEl = document.getElementById('art_kategori');
+    const asalEl = document.getElementById('art_asal_usul');
+    const asalCountEl = document.getElementById('asalUsulCount');
+    const naraEl = document.getElementById('art_narasumber');
+    const porsiEl = document.getElementById('art_porsi');
+    const waktuEl = document.getElementById('art_waktu');
+    const bahanEl = document.getElementById('art_bahan');
+    const langkahEl = document.getElementById('art_langkah');
+    const gambarEl = document.getElementById('art_gambar');
+    const defaultLabel = articleSubmitBtn.textContent || 'Simpan Resep';
+
+    const nonEmptyLines = (text) =>
+      String(text || '')
+        .split(/\r\n|\r|\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+    const checkJudul = () => {
+      const val = (judulEl ? judulEl.value : '').trim();
+      if (!val) {
+        setFormFieldError(judulEl, 'art_judul_err', 'Judul resep wajib diisi.');
+        return false;
+      }
+      if (val.length > 150) {
+        setFormFieldError(judulEl, 'art_judul_err', 'Judul resep maksimal 150 karakter.');
+        return false;
+      }
+      setFormFieldError(judulEl, 'art_judul_err', '');
+      return true;
+    };
+
+    const checkDaerah = () => {
+      if (!(daerahEl ? daerahEl.value : '').trim()) {
+        setFormFieldError(daerahEl, 'art_daerah_err', 'Silakan pilih daerah asal.');
+        return false;
+      }
+      setFormFieldError(daerahEl, 'art_daerah_err', '');
+      return true;
+    };
+
+    const checkKat = () => {
+      if (!(katEl ? katEl.value : '').trim()) {
+        setFormFieldError(katEl, 'art_kategori_err', 'Silakan pilih jenis makanan.');
+        return false;
+      }
+      setFormFieldError(katEl, 'art_kategori_err', '');
+      return true;
+    };
+
+    const checkAsal = () => {
+      const val = (asalEl ? asalEl.value : '').trim();
+      if (asalCountEl) {
+        asalCountEl.textContent = String(val.length);
+      }
+      if (!val) {
+        setFormFieldError(asalEl, 'art_asal_usul_err', 'Cerita asal-usul hidangan wajib diisi.');
+        return false;
+      }
+      if (val.length < 100) {
+        setFormFieldError(asalEl, 'art_asal_usul_err', 'Cerita asal-usul minimal 100 karakter (saat ini ' + val.length + ' karakter).');
+        return false;
+      }
+      setFormFieldError(asalEl, 'art_asal_usul_err', '');
+      return true;
+    };
+
+    const checkNarasumber = () => {
+      const val = (naraEl ? naraEl.value : '').trim();
+      if (!val) {
+        setFormFieldError(naraEl, 'art_narasumber_err', 'Narasumber resep wajib diisi.');
+        return false;
+      }
+      if (val.length > 150) {
+        setFormFieldError(naraEl, 'art_narasumber_err', 'Narasumber maksimal 150 karakter.');
+        return false;
+      }
+      setFormFieldError(naraEl, 'art_narasumber_err', '');
+      return true;
+    };
+
+    const checkPositiveInt = (input, errId, label, maxVal) => {
+      const raw = (input ? input.value : '').trim();
+      const num = Number(raw);
+      if (!raw || !Number.isInteger(num) || num < 1 || num > maxVal) {
+        setFormFieldError(input, errId, label + ' harus berupa angka bulat positif (1 sampai ' + maxVal + ').');
+        return false;
+      }
+      setFormFieldError(input, errId, '');
+      return true;
+    };
+
+    const checkBahan = () => {
+      if (nonEmptyLines(bahanEl ? bahanEl.value : '').length === 0) {
+        setFormFieldError(bahanEl, 'art_bahan_err', 'Daftar bahan wajib diisi (minimal satu item per baris).');
+        return false;
+      }
+      setFormFieldError(bahanEl, 'art_bahan_err', '');
+      return true;
+    };
+
+    const checkLangkah = () => {
+      if (nonEmptyLines(langkahEl ? langkahEl.value : '').length === 0) {
+        setFormFieldError(langkahEl, 'art_langkah_err', 'Langkah memasak wajib diisi (minimal satu langkah per baris).');
+        return false;
+      }
+      setFormFieldError(langkahEl, 'art_langkah_err', '');
+      return true;
+    };
+
+    if (judulEl) judulEl.addEventListener('input', checkJudul);
+    if (daerahEl) daerahEl.addEventListener('change', checkDaerah);
+    if (katEl) katEl.addEventListener('change', checkKat);
+    if (asalEl) asalEl.addEventListener('input', checkAsal);
+    if (naraEl) naraEl.addEventListener('input', checkNarasumber);
+    if (porsiEl) porsiEl.addEventListener('input', () => checkPositiveInt(porsiEl, 'art_porsi_err', 'Jumlah porsi', 200));
+    if (waktuEl) waktuEl.addEventListener('input', () => checkPositiveInt(waktuEl, 'art_waktu_err', 'Waktu memasak', 1440));
+    if (bahanEl) bahanEl.addEventListener('input', checkBahan);
+    if (langkahEl) langkahEl.addEventListener('input', checkLangkah);
+
+    window.addEventListener('pageshow', () => {
+      articleSubmitBtn.disabled = false;
+      articleSubmitBtn.removeAttribute('aria-busy');
+      articleSubmitBtn.textContent = defaultLabel;
+    });
+
+    userArticleForm.addEventListener('submit', (event) => {
+      const checks = [
+        [checkJudul(), judulEl],
+        [checkDaerah(), daerahEl],
+        [checkKat(), katEl],
+        [checkAsal(), asalEl],
+        [checkNarasumber(), naraEl],
+        [checkPositiveInt(porsiEl, 'art_porsi_err', 'Jumlah porsi', 200), porsiEl],
+        [checkPositiveInt(waktuEl, 'art_waktu_err', 'Waktu memasak', 1440), waktuEl],
+        [checkBahan(), bahanEl],
+        [checkLangkah(), langkahEl],
+        [validateImageFile(gambarEl, 'art_gambar_err', false), gambarEl],
+      ];
+      const firstFail = checks.find(([ok]) => !ok);
+      if (firstFail) {
+        event.preventDefault();
+        if (firstFail[1]) firstFail[1].focus();
+        return;
+      }
+      articleSubmitBtn.disabled = true;
+      articleSubmitBtn.setAttribute('aria-busy', 'true');
+      articleSubmitBtn.textContent = 'Menyimpan resep...';
+    });
+  }
+
+  // Tombol tutup dan auto-hide 4,5 detik untuk seluruh banner alert sukses.
+  document.querySelectorAll('.alert-banner--success').forEach((banner) => {
+    const contentWrap = document.createElement('div');
+    contentWrap.className = 'alert-banner-content';
+    while (banner.firstChild) {
+      contentWrap.appendChild(banner.firstChild);
+    }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'alert-close-btn';
+    closeBtn.setAttribute('aria-label', 'Tutup pemberitahuan');
+    closeBtn.innerHTML = '&times;';
+
+    banner.classList.add('alert-banner--dismissible');
+    banner.appendChild(contentWrap);
+    banner.appendChild(closeBtn);
+
+    let dismissTimer = null;
+    let dismissed = false;
+
+    const dismissBanner = () => {
+      if (dismissed) return;
+      dismissed = true;
+      if (dismissTimer !== null) {
+        window.clearTimeout(dismissTimer);
+        dismissTimer = null;
+      }
+      banner.classList.add('is-dismissing');
+      window.setTimeout(() => {
+        banner.remove();
+      }, 280);
+    };
+
+    const scheduleDismiss = () => {
+      if (dismissed) return;
+      if (dismissTimer !== null) window.clearTimeout(dismissTimer);
+      dismissTimer = window.setTimeout(dismissBanner, 4500);
+    };
+
+    closeBtn.addEventListener('click', dismissBanner);
+    banner.addEventListener('mouseenter', () => {
+      if (dismissTimer !== null) {
+        window.clearTimeout(dismissTimer);
+        dismissTimer = null;
+      }
+    });
+    banner.addEventListener('mouseleave', scheduleDismiss);
+    banner.addEventListener('focusin', () => {
+      if (dismissTimer !== null) {
+        window.clearTimeout(dismissTimer);
+        dismissTimer = null;
+      }
+    });
+    banner.addEventListener('focusout', (event) => {
+      if (!banner.contains(event.relatedTarget)) {
+        scheduleDismiss();
+      }
+    });
+
+    scheduleDismiss();
+  });
+
+  // Konfirmasi hapus menggunakan SweetAlert2 dengan fallback aman jika CDN tidak aktif (FR-14).
+  document.querySelectorAll('form[data-confirm-delete]').forEach((delForm) => {
+    delForm.addEventListener('submit', (event) => {
+      if (delForm.dataset.confirmed === 'true') {
+        return;
+      }
+      event.preventDefault();
+      const message = delForm.getAttribute('data-confirm-delete') || 'Yakin ingin menghapus data ini?';
+
+      if (typeof window.Swal !== 'undefined' && typeof window.Swal.fire === 'function') {
+        window.Swal.fire({
+          title: 'Konfirmasi Hapus',
+          text: message,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Hapus',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#B33A2B',
+          cancelButtonColor: '#1C2536',
+          reverseButtons: true,
+        }).then((result) => {
+          if (result.isConfirmed) {
+            delForm.dataset.confirmed = 'true';
+            HTMLFormElement.prototype.submit.call(delForm);
+          }
+        });
+      } else if (window.confirm(message)) {
+        delForm.dataset.confirmed = 'true';
+        HTMLFormElement.prototype.submit.call(delForm);
+      }
+    });
+  });
 
   // Animasi fade-in ringan per section via IntersectionObserver saat di-scroll.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
