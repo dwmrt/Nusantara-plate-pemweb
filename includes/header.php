@@ -50,16 +50,16 @@ $dashboardHref = $basePath . ($isAdminUser ? 'admin/dashboard.php' : 'user/dashb
             <a class="nav-link-item<?= $activeNav === 'beranda' ? ' is-active' : '' ?>" href="<?= e($basePath) ?>index.php#beranda"<?= $activeNav === 'beranda' ? ' aria-current="location"' : '' ?>>Beranda</a>
           </li>
           <li>
-            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#pilihan">Pilihan</a>
+            <a class="nav-link-item<?= $activeNav === 'tentang' ? ' is-active' : '' ?>" href="<?= e($basePath) ?>tentang.php"<?= $activeNav === 'tentang' ? ' aria-current="page"' : '' ?>>Tentang</a>
           </li>
           <li>
-            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#resep-terbaru">Resep</a>
+            <a class="nav-link-item<?= $activeNav === 'artikel' ? ' is-active' : '' ?>" href="<?= e($basePath) ?>artikel.php"<?= $activeNav === 'artikel' ? ' aria-current="page"' : '' ?>>Artikel</a>
           </li>
           <li>
-            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#galeri-terbaru">Galeri</a>
+            <a class="nav-link-item<?= $activeNav === 'galeri' ? ' is-active' : '' ?>" href="<?= e($basePath) ?>galeri.php"<?= $activeNav === 'galeri' ? ' aria-current="page"' : '' ?>>Galeri</a>
           </li>
           <li>
-            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#kontak">Contact Us</a>
+            <a class="nav-link-item" href="<?= e($basePath) ?>index.php#kontak">Kontak</a>
           </li>
 
           <?php if ($loggedIn): ?>

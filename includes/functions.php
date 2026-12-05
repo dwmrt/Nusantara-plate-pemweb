@@ -37,6 +37,46 @@ function icon_views(): string
     return '<svg class="meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>';
 }
 
+function user_initials(string $name): string
+{
+    $initials = '';
+    foreach (preg_split('/\s+/', trim($name)) ?: [] as $part) {
+        if ($part !== '') {
+            $initials .= mb_strtoupper(mb_substr($part, 0, 1));
+        }
+        if (mb_strlen($initials) >= 2) {
+            break;
+        }
+    }
+
+    return $initials !== '' ? $initials : 'NP';
+}
+
+/**
+ * Menyusun URL dengan query string yang mengabaikan parameter kosong.
+ *
+ * @param array<string, string|int|null> $params
+ */
+function build_query_url(string $path, array $params): string
+{
+    $filtered = [];
+    foreach ($params as $key => $value) {
+        if ($value === null) {
+            continue;
+        }
+        $str = trim((string) $value);
+        if ($str !== '') {
+            $filtered[$key] = $str;
+        }
+    }
+
+    if (empty($filtered)) {
+        return $path;
+    }
+
+    return $path . '?' . http_build_query($filtered);
+}
+
 function format_tanggal_id(?string $datetime): string
 {
     if (empty($datetime)) {

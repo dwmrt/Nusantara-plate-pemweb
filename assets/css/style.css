@@ -252,7 +252,7 @@ select:disabled,
   border-left-color: var(--accent-sogan);
 }
 
-@media (min-width: 820px) {
+@media (min-width: 900px) {
   .nav-toggle {
     display: none;
   }
@@ -268,14 +268,15 @@ select:disabled,
   .nav-list {
     flex-direction: row;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.25rem;
   }
 
   .nav-link-item {
     border-left: none;
     border-bottom: 2px solid transparent;
     border-radius: 0;
-    padding-inline: 0.875rem;
+    padding-inline: 0.72rem;
+    white-space: nowrap;
   }
 
   .nav-link-item:hover,
@@ -832,10 +833,12 @@ select:disabled,
   min-width: 0;
 }
 
-/* Efek hover halus pada kartu resep & pilihan (terangkat, shadow menebal, gambar zoom-in) */
+/* Efek hover halus pada kartu resep, galeri, & pilihan (terangkat, shadow menebal, gambar zoom-in) */
 .recipe-card,
 .featured-lead-card,
-.featured-row-card {
+.featured-row-card,
+.gallery-card,
+.team-pillar-card {
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 240ms ease;
 }
 
@@ -843,7 +846,9 @@ select:disabled,
 
   .recipe-card:hover,
   .featured-lead-card:hover,
-  .featured-row-card:hover {
+  .featured-row-card:hover,
+  .gallery-card:hover,
+  .team-pillar-card:hover {
     transform: translateY(-4px);
     border-color: var(--accent-sogan);
     box-shadow: 0 12px 26px rgba(28, 37, 54, 0.11);
@@ -851,12 +856,14 @@ select:disabled,
 
   .recipe-card:hover .dish-media img,
   .featured-lead-card:hover .dish-media img,
+  .gallery-card:hover .dish-media img,
   .gallery-slide-card:hover .dish-media img {
     transform: scale(1.04);
   }
 
   .recipe-card:hover .dish-media-placeholder,
-  .featured-lead-card:hover .dish-media-placeholder {
+  .featured-lead-card:hover .dish-media-placeholder,
+  .gallery-card:hover .dish-media-placeholder {
     transform: scale(1.02);
   }
 }
@@ -1831,6 +1838,758 @@ select:disabled,
 
 .dash-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+/* Halaman Publik Penuh (Tahap 4: Tentang, Galeri, Artikel, Detail Artikel) */
+.page-hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: clamp(1.75rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--border-krem);
+}
+
+.page-hero-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.page-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 600;
+  font-variation-settings: 'SOFT' 45, 'WONK' 0;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ink-nila);
+  margin: 0 0 0.75rem;
+  max-width: 24ch;
+}
+
+.page-hero-lead {
+  margin: 0;
+  font-size: clamp(0.975rem, 1.35vw, 1.075rem);
+  color: var(--ink-secondary);
+  max-width: 64ch;
+}
+
+.breadcrumb-nav {
+  margin-bottom: 0.85rem;
+}
+
+.breadcrumb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+.breadcrumb-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.breadcrumb-list li+li::before {
+  content: '/';
+  color: var(--border-control);
+}
+
+.breadcrumb-list a {
+  color: var(--accent-sogan-accessible);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.breadcrumb-list a:hover {
+  color: var(--accent-sogan-hover);
+}
+
+/* Filter Katalog Galeri & Artikel */
+.catalog-filter-panel {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: clamp(1rem, 2.4vw, 1.35rem);
+  margin-bottom: 1.25rem;
+}
+
+.catalog-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+  align-items: end;
+}
+
+@media (min-width: 640px) {
+  .catalog-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 980px) {
+  .catalog-filter-grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .catalog-filter-grid--articles {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) auto;
+  }
+
+  .catalog-filter-actions {
+    grid-column: auto;
+  }
+}
+
+.catalog-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.category-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-krem);
+}
+
+.category-quick-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+  background-color: var(--bg-mori);
+  color: var(--ink-nila);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.category-quick-link:hover {
+  border-color: var(--accent-sogan);
+  color: var(--accent-sogan-accessible);
+}
+
+.category-quick-link.is-active {
+  background-color: var(--accent-sogan-accessible);
+  border-color: var(--accent-sogan-accessible);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* Galeri Publik (3 kolom di desktop agar 9 item per halaman seimbang 3x3) */
+.gallery-grid--catalog {
+  gap: 1.25rem;
+}
+
+@media (min-width: 960px) {
+  .gallery-grid--catalog {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.gallery-media-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  overflow: hidden;
+}
+
+.gallery-media-trigger:focus-visible {
+  outline-offset: -3px;
+}
+
+.gallery-zoom-hint {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-tag);
+  background-color: rgba(28, 37, 54, 0.88);
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: background-color 180ms ease;
+}
+
+.gallery-media-trigger:hover .gallery-zoom-hint {
+  background-color: var(--accent-sogan-accessible);
+}
+
+.gallery-card-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+/* Link judul, media, dan tabel artikel */
+.dish-media-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-heading-link {
+  color: var(--ink-nila);
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.card-heading-link:hover {
+  color: var(--accent-sogan-accessible);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.card-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.table-item-link {
+  color: var(--ink-nila);
+  text-decoration: none;
+}
+
+.table-item-link:hover {
+  color: var(--accent-sogan-accessible);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.region-badge--link,
+.category-tag--link {
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.region-badge--link:hover {
+  background-color: var(--accent-sogan-hover);
+  color: #FFFFFF;
+}
+
+.category-tag--link:hover {
+  border-color: var(--accent-sogan);
+  color: var(--accent-sogan-accessible);
+}
+
+/* Pagination */
+.pagination-nav {
+  margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+  display: flex;
+  justify-content: center;
+}
+
+.pagination-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.pagination-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+  background-color: var(--surface-card);
+  color: var(--ink-nila);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+a.pagination-link:hover {
+  border-color: var(--accent-sogan);
+  color: var(--accent-sogan-accessible);
+}
+
+.pagination-link.is-current {
+  background-color: var(--accent-sogan-accessible);
+  border-color: var(--accent-sogan-accessible);
+  color: #FFFFFF;
+}
+
+.pagination-link.is-disabled {
+  background-color: var(--bg-mori);
+  color: var(--ink-secondary);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Halaman Tentang Kami */
+.about-story-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .about-story-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  }
+}
+
+.editorial-prose p {
+  max-width: 65ch;
+  margin: 0 0 1rem;
+  color: var(--ink-secondary);
+}
+
+.about-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.region-map-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: clamp(1.125rem, 2.5vw, 1.5rem);
+}
+
+.region-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.region-dist-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+@media (min-width: 560px) {
+  .region-dist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .region-dist-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.region-dist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+  color: var(--ink-nila);
+  text-decoration: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.region-dist-item:hover {
+  border-color: var(--accent-sogan);
+  background-color: var(--surface-card);
+}
+
+.region-dist-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  font-size: 0.925rem;
+}
+
+.region-dist-count {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--accent-sogan-accessible);
+  font-variant-numeric: tabular-nums;
+}
+
+.team-pillars-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 820px) {
+  .team-pillars-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.team-pillar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: 1.25rem;
+}
+
+.team-pillar-card .category-tag {
+  align-self: flex-start;
+}
+
+.contributors-block {
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+.subsection-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ink-nila);
+  margin: 0 0 1rem;
+}
+
+.contributors-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 600px) {
+  .contributors-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .contributors-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.contributor-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: 1rem;
+}
+
+.contributor-card--plain {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+.contributor-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent-sogan);
+  flex-shrink: 0;
+}
+
+.contributor-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ink-nila);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.contributor-info {
+  min-width: 0;
+}
+
+.contributor-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink-nila);
+  margin: 0 0 0.1rem;
+}
+
+.contributor-handle {
+  margin: 0;
+  font-size: 0.825rem;
+  color: var(--ink-secondary);
+}
+
+.contributor-meta {
+  margin: 0.3rem 0 0;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--accent-sogan-accessible);
+}
+
+/* Halaman Detail Artikel Resep (FR-05) */
+.recipe-detail-head {
+  max-width: 78ch;
+}
+
+.recipe-detail-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 3.8vw, 2.9rem);
+  font-weight: 600;
+  font-variation-settings: 'SOFT' 45, 'WONK' 0;
+  letter-spacing: -0.02em;
+  line-height: 1.14;
+  color: var(--ink-nila);
+  margin: 0 0 0.85rem;
+}
+
+.recipe-detail-summary {
+  font-size: clamp(1rem, 1.45vw, 1.125rem);
+  color: var(--ink-secondary);
+  margin: 0 0 1.15rem;
+  max-width: 65ch;
+}
+
+.recipe-detail-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.25rem;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.recipe-detail-media-wrap {
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.recipe-detail-media {
+  aspect-ratio: 16 / 9;
+  max-height: 520px;
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background-color: var(--surface-card);
+}
+
+.recipe-specs--detail {
+  margin: 1rem 0 0;
+  background-color: var(--surface-card);
+}
+
+.recipe-specs--detail dt {
+  margin: 0;
+}
+
+.recipe-specs--detail dd {
+  margin: 0.15rem 0 0;
+}
+
+.recipe-detail-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 3.5vw, 2.5rem);
+  align-items: start;
+}
+
+@media (min-width: 920px) {
+  .recipe-detail-layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+  }
+
+  .recipe-detail-sidebar {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+
+.recipe-detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  min-width: 0;
+}
+
+.recipe-detail-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.recipe-block {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-card);
+  padding: clamp(1.25rem, 2.8vw, 1.85rem);
+}
+
+.recipe-block-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  font-weight: 600;
+  color: var(--ink-nila);
+  margin: 0 0 1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-krem);
+}
+
+.recipe-origin-prose {
+  border-left: 3px solid var(--accent-sogan);
+  padding-left: 1rem;
+  max-width: 65ch;
+}
+
+.recipe-origin-prose p {
+  margin: 0 0 0.85rem;
+  color: var(--ink-nila);
+  line-height: 1.72;
+}
+
+.recipe-origin-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.recipe-steps-list {
+  list-style: none;
+  counter-reset: recipe-step;
+  margin: 0;
+  padding: 0;
+}
+
+.recipe-steps-list li {
+  position: relative;
+  counter-increment: recipe-step;
+  padding: 0.85rem 0 0.85rem 2.5rem;
+  border-top: 1px solid var(--border-krem);
+  color: var(--ink-nila);
+  line-height: 1.68;
+}
+
+.recipe-steps-list li:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.recipe-steps-list li:last-child {
+  padding-bottom: 0;
+}
+
+.recipe-steps-list li::before {
+  content: counter(recipe-step);
+  position: absolute;
+  left: 0;
+  top: 0.8rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: var(--accent-sogan-accessible);
+  color: #FFFFFF;
+  font-size: 0.825rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recipe-steps-list li:first-child::before {
+  top: 0;
+}
+
+.recipe-ingredients-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.recipe-ingredients-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recipe-ingredients-list li {
+  border-top: 1px solid var(--border-krem);
+}
+
+.recipe-ingredients-list li:first-child {
+  border-top: none;
+}
+
+.ingredient-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding-block: 0.55rem;
+  font-size: 0.925rem;
+  color: var(--ink-nila);
+}
+
+.ingredient-checkbox {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.2rem;
+  accent-color: var(--accent-sogan-accessible);
+  flex-shrink: 0;
+}
+
+.ingredient-checkbox:checked+.ingredient-text {
+  text-decoration: line-through;
+  color: var(--ink-secondary);
+}
+
+.recipe-sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-krem);
 }
 
 /* State Error & Empty (R-27) */

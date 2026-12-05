@@ -170,7 +170,11 @@ require __DIR__ . '/../includes/header.php';
                   <tbody>
                     <?php foreach ($myArticles as $art): ?>
                       <tr>
-                        <td><strong><?= e($art['judul']) ?></strong></td>
+                        <td>
+                          <a href="../detail-artikel.php?id=<?= (int) $art['id'] ?>" class="table-item-link">
+                            <strong><?= e($art['judul']) ?></strong>
+                          </a>
+                        </td>
                         <td><?= e($art['daerah']) ?></td>
                         <td><?= e($art['kategori']) ?></td>
                         <td><?= (int) $art['views'] ?></td>

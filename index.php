@@ -181,36 +181,6 @@ if ($pdo !== null) {
 $gallerySliderItems = array_slice($galleryItems, 0, 5);
 $renderedPayloads = [];
 
-/**
- * Mencetak payload JSON resep sekali per ID artikel untuk dipakai tombol modal.
- */
-function register_recipe_payload(array $article, array &$renderedPayloads): string
-{
-    $payloadId = 'recipe-data-' . (int) $article['id'];
-    if (isset($renderedPayloads[$payloadId])) {
-        return $payloadId;
-    }
-
-    $renderedPayloads[$payloadId] = [
-        'judul' => $article['judul'] ?? '',
-        'daerah' => $article['daerah'] ?? '',
-        'kategori' => $article['kategori'] ?? '',
-        'asalUsul' => $article['asal_usul'] ?? '',
-        'bahan' => parse_baris((string) ($article['bahan'] ?? '')),
-        'langkah' => parse_baris((string) ($article['langkah'] ?? '')),
-        'porsi' => (int) ($article['porsi'] ?? 1),
-        'waktu' => format_durasi((int) ($article['waktu_masak'] ?? 0)),
-        'kesulitan' => label_kesulitan((string) ($article['kesulitan'] ?? 'sedang')),
-        'narasumber' => $article['narasumber'] ?? '-',
-        'penulis' => $article['penulis'] ?? '-',
-        'views' => (int) ($article['views'] ?? 0),
-        'tanggal' => format_tanggal_id($article['created_at'] ?? null),
-        'imageUrl' => resolve_upload_image($article['gambar'] ?? null, 'articles'),
-    ];
-
-    return $payloadId;
-}
-
 $pageTitle = 'Nusantara Plate | Arsip Resep & Kuliner Tradisional Indonesia';
 $activeNav = 'beranda';
 
@@ -319,10 +289,7 @@ require __DIR__ . '/includes/header.php';
               <div class="np-slider-viewport">
                 <div class="np-slider-track">
                   <?php foreach ($heroSlides as $slideIndex => $slide): ?>
-                    <?php
-                    $slidePayloadId = register_recipe_payload($slide, $renderedPayloads);
-                    $slideImg = resolve_upload_image($slide['gambar'] ?? null, 'articles');
-                    ?>
+                    <?php $slideImg = resolve_upload_image($slide['gambar'] ?? null, 'articles'); ?>
                     <article
                       class="np-slide hero-spotlight"
                       role="group"
@@ -356,13 +323,12 @@ require __DIR__ . '/includes/header.php';
                           <span><?= e($slide['kategori']) ?></span>
                           <span class="meta-item"><?= icon_views() ?><span><?= (int) $slide['views'] ?> dibaca</span></span>
                         </p>
-                        <button
-                          type="button"
+                        <a
+                          href="detail-artikel.php?id=<?= (int) $slide['id'] ?>"
                           class="btn-sogan"
-                          data-recipe-trigger="<?= e($slidePayloadId) ?>"
                         >
                           Baca Resep Lengkap
-                        </button>
+                        </a>
                       </div>
                     </article>
                   <?php endforeach; ?>
@@ -441,7 +407,6 @@ require __DIR__ . '/includes/header.php';
           <?php
           $leadFeatured = $featuredArticles[0];
           $sideFeatured = array_slice($featuredArticles, 1, 2);
-          $leadId = register_recipe_payload($leadFeatured, $renderedPayloads);
           $leadImg = resolve_upload_image($leadFeatured['gambar'] ?? null, 'articles');
           ?>
           <div class="featured-layout">
@@ -478,9 +443,9 @@ require __DIR__ . '/includes/header.php';
                   <span class="meta-item"><?= icon_views() ?><span><?= (int) $leadFeatured['views'] ?> dibaca</span></span>
                 </div>
                 <div>
-                  <button type="button" class="btn-sogan" data-recipe-trigger="<?= e($leadId) ?>">
+                  <a href="detail-artikel.php?id=<?= (int) $leadFeatured['id'] ?>" class="btn-sogan">
                     Baca Resep
-                  </button>
+                  </a>
                 </div>
               </div>
             </article>
@@ -488,7 +453,6 @@ require __DIR__ . '/includes/header.php';
             <?php if (!empty($sideFeatured)): ?>
               <div class="featured-side-stack">
                 <?php foreach ($sideFeatured as $item): ?>
-                  <?php $itemId = register_recipe_payload($item, $renderedPayloads); ?>
                   <article class="featured-row-card" data-motion-card>
                     <div>
                       <div class="tag-row">
@@ -503,9 +467,9 @@ require __DIR__ . '/includes/header.php';
                         <span>Narasumber: <?= e($item['narasumber']) ?></span>
                         <span class="meta-item"><?= icon_views() ?><span><?= (int) $item['views'] ?> dibaca</span></span>
                       </div>
-                      <button type="button" class="btn-outline-nila" data-recipe-trigger="<?= e($itemId) ?>">
+                      <a href="detail-artikel.php?id=<?= (int) $item['id'] ?>" class="btn-outline-nila">
                         Baca Resep
-                      </button>
+                      </a>
                     </div>
                   </article>
                 <?php endforeach; ?>
@@ -529,6 +493,7 @@ require __DIR__ . '/includes/header.php';
                 : 'Enam kiriman resep terbaru dari kontributor Nusantara Plate.' ?>
             </p>
           </div>
+          <a href="artikel.php" class="btn-link-editorial">Lihat semua artikel &rarr;</a>
         </div>
 
         <?php if ($hasActiveFilter): ?>
@@ -566,10 +531,7 @@ require __DIR__ . '/includes/header.php';
         <?php else: ?>
           <div class="recipe-grid">
             <?php foreach ($latestArticles as $article): ?>
-              <?php
-              $payloadId = register_recipe_payload($article, $renderedPayloads);
-              $imgPath = resolve_upload_image($article['gambar'] ?? null, 'articles');
-              ?>
+              <?php $imgPath = resolve_upload_image($article['gambar'] ?? null, 'articles'); ?>
               <article class="recipe-card" data-motion-card>
                 <div class="dish-media">
                   <?php if ($imgPath !== null): ?>
@@ -604,9 +566,9 @@ require __DIR__ . '/includes/header.php';
                     <span>Oleh <?= e($article['penulis']) ?></span>
                   </div>
                   <div>
-                    <button type="button" class="btn-outline-nila" data-recipe-trigger="<?= e($payloadId) ?>">
+                    <a href="detail-artikel.php?id=<?= (int) $article['id'] ?>" class="btn-outline-nila">
                       Baca Resep
-                    </button>
+                    </a>
                   </div>
                 </div>
               </article>
@@ -625,6 +587,7 @@ require __DIR__ . '/includes/header.php';
               Lima foto makanan khas daerah terbaru yang bergeser otomatis. Arahkan kursor ke foto untuk menjeda atau klik untuk melihat rincian lengkap.
             </p>
           </div>
+          <a href="galeri.php" class="btn-link-editorial">Lihat semua galeri &rarr;</a>
         </div>
 
         <?php if (empty($gallerySliderItems)): ?>
@@ -753,6 +716,9 @@ require __DIR__ . '/includes/header.php';
         <p>
           Setiap resep mencantumkan daftar bahan per baris, langkah memasak, perkiraan porsi, waktu masak, serta tingkat kesulitan agar mudah dipraktikkan kembali di dapur rumah.
         </p>
+        <div class="about-cta-row">
+          <a href="tentang.php" class="btn-outline-nila">Selengkapnya Tentang Kami</a>
+        </div>
       </div>
 
       <?php if ($archiveCounts !== null): ?>

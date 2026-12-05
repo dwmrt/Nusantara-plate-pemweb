@@ -34,8 +34,14 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 - Proteksi 3 segmen pengguna: `user/dashboard.php` (dilindungi `require_login`) dan `admin/dashboard.php` (dilindungi `require_admin` dengan halaman **Akses Ditolak 403** untuk user biasa), lengkap dengan navbar dinamis untuk Tamu, Anggota, dan Admin.
 - Desain UI Figma: https://www.figma.com/design/xTcc8XWVwkWA8hsK93Af2r
 
-### Tahap 4 sampai 8 (Rencana Sesuai `prd.md`)
-- **Tahap 4:** Halaman publik penuh (Tentang Kami, Galeri dengan pagination 9 item/halaman, Daftar & Detail Artikel).
+### Tahap 4 (Selesai)
+- Halaman **Tentang Kami** (`tentang.php`) berisi profil portal, tujuan & prinsip arsip bernomor, statistik langsung dari database, persebaran resep per daerah (tautan filter ke daftar artikel), serta daftar pengelola dan kontributor terdaftar.
+- Halaman **Galeri Publik** (`galeri.php`) menampilkan grid foto makanan 3 kolom dengan pagination 9 item per halaman, pencarian kata kunci, filter daerah dan jenis makanan, serta klik foto langsung untuk membuka tampilan besar (modal aksesibel).
+- Halaman **Artikel Publik** (`artikel.php`) menampilkan daftar resep terpublikasi dengan pencarian kata kunci, filter daerah & jenis makanan, bilah kategori cepat, pengurutan (Terbaru, Paling Banyak Dibaca, Waktu Masak Tercepat), dan pagination.
+- Halaman **Detail Artikel** (`detail-artikel.php`) menampilkan foto besar, cerita asal-usul, spesifikasi resep (porsi, waktu masak, kesulitan, narasumber), daftar bahan dengan checklist interaktif, langkah memasak bernomor, info penulis, resep terkait, dan pencatatan jumlah pembaca (`views`) otomatis per sesi.
+- Integrasi tautan dari Beranda, navbar utama (`Beranda`, `Tentang`, `Artikel`, `Galeri`, `Kontak`), dan tabel dashboard menuju halaman publik terkait.
+
+### Tahap 5 sampai 8 (Rencana Sesuai `prd.md`)
 - **Tahap 5:** Dashboard & CRUD User Login (`user/`).
 - **Tahap 6:** Dashboard & CRUD Admin (`admin/`) dengan Chart.js, DataTables, dan manajemen Pesan Masuk.
 - **Tahap 7 & 8:** Fitur tambahan (komentar & rating, favorit, cetak resep, export) serta pengujian 14 kriteria penerimaan.
@@ -67,14 +73,18 @@ pemrograman-web-UAS/
 │   └── users/
 ├── user/
 │   └── dashboard.php
+├── artikel.php
 ├── captcha.php
 ├── database.sql
+├── detail-artikel.php
+├── galeri.php
 ├── index.php
 ├── login.php
 ├── logout.php
 ├── prd.md
 ├── README.md
-└── register.php
+├── register.php
+└── tentang.php
 ```
 
 ## Cara Menjalankan di XAMPP
