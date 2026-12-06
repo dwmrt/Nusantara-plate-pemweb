@@ -986,34 +986,49 @@
   };
 
   const validateImageFile = (input, errorId, required) => {
-    const file = input && input.files && input.files[0] ? input.files[0] : null;
-    if (!file) {
+    const files = input && input.files ? Array.from(input.files) : [];
+    const maxFiles = Math.max(1, parseInt((input && input.getAttribute('data-max-files')) || '1', 10));
+
+    if (!files.length) {
       if (required) {
-        setFormFieldError(input, errorId, 'Foto makanan wajib diunggah (JPG atau PNG, maksimal 2 MB).');
+        setFormFieldError(
+          input,
+          errorId,
+          maxFiles > 1
+            ? 'Foto makanan wajib diunggah (1 sampai ' + maxFiles + ' foto JPG/PNG, maksimal 2 MB per foto).'
+            : 'Foto makanan wajib diunggah (JPG atau PNG, maksimal 2 MB).'
+        );
         return false;
       }
       setFormFieldError(input, errorId, '');
       return true;
     }
 
-    const allowedTypes = ['image/jpeg', 'image/png'];
-    const lowerName = (file.name || '').toLowerCase();
-    const validExt = /\.(jpe?g|png)$/.test(lowerName);
-    if (!allowedTypes.includes(file.type) || !validExt) {
-      setFormFieldError(input, errorId, 'Format foto harus JPG atau PNG.');
+    if (files.length > maxFiles) {
+      setFormFieldError(input, errorId, 'Maksimal ' + maxFiles + ' foto dapat dipilih sekaligus.');
       return false;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      setFormFieldError(input, errorId, 'Ukuran foto maksimal 2 MB.');
-      return false;
+    const allowedTypes = ['image/jpeg', 'image/pjpeg', 'image/png'];
+    for (const file of files) {
+      const lowerName = (file.name || '').toLowerCase();
+      const validExt = /\.(jpe?g|png)$/.test(lowerName);
+      const validMime = file.type === '' || allowedTypes.includes(file.type);
+      if (!validMime || !validExt) {
+        setFormFieldError(input, errorId, 'Format "' + file.name + '" harus JPG atau PNG.');
+        return false;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        setFormFieldError(input, errorId, 'Ukuran "' + file.name + '" melebihi batas maksimal 2 MB.');
+        return false;
+      }
     }
 
     setFormFieldError(input, errorId, '');
     return true;
   };
 
-  // Preview otomatis sebelum upload untuk input file dengan atribut data-image-preview.
+  // Preview otomatis sebelum upload (mendukung tunggal maupun banyak foto sekaligus).
   document.querySelectorAll('input[type="file"][data-image-preview]').forEach((fileInput) => {
     const previewId = fileInput.getAttribute('data-image-preview');
     const previewBox = previewId ? document.getElementById(previewId) : null;
@@ -1021,32 +1036,71 @@
       .split(/\s+/)
       .find((id) => id.endsWith('_err'));
 
-    let objectUrl = null;
+    let objectUrls = [];
+
+    const clearUrls = () => {
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      objectUrls = [];
+    };
 
     fileInput.addEventListener('change', () => {
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-        objectUrl = null;
-      }
+      clearUrls();
 
-      const file = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-      if (!file) {
-        if (previewBox) previewBox.hidden = true;
+      const files = fileInput.files ? Array.from(fileInput.files) : [];
+      if (!files.length) {
+        if (previewBox) {
+          previewBox.hidden = true;
+          if (previewBox.classList.contains('upload-preview-grid')) {
+            previewBox.innerHTML = '';
+          }
+        }
         setFormFieldError(fileInput, errId, '');
         return;
       }
 
       if (!validateImageFile(fileInput, errId, false)) {
-        if (previewBox) previewBox.hidden = true;
+        if (previewBox) {
+          previewBox.hidden = true;
+          if (previewBox.classList.contains('upload-preview-grid')) {
+            previewBox.innerHTML = '';
+          }
+        }
         return;
       }
 
-      if (previewBox) {
+      if (!previewBox) return;
+
+      if (previewBox.classList.contains('upload-preview-grid')) {
+        previewBox.innerHTML = '';
+        files.forEach((file, idx) => {
+          const url = URL.createObjectURL(file);
+          objectUrls.push(url);
+
+          const tile = document.createElement('div');
+          tile.className = 'upload-preview-tile';
+
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = 'Pratinjau ' + file.name;
+          img.width = 110;
+          img.height = 82;
+
+          const caption = document.createElement('span');
+          caption.className = 'upload-preview-tile-name';
+          caption.textContent = (idx + 1) + '. ' + file.name + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+
+          tile.appendChild(img);
+          tile.appendChild(caption);
+          previewBox.appendChild(tile);
+        });
+        previewBox.hidden = false;
+      } else {
         const img = previewBox.querySelector('img');
         const nameEl = previewBox.querySelector('.upload-preview-name');
-        objectUrl = URL.createObjectURL(file);
-        if (img) img.src = objectUrl;
-        if (nameEl) nameEl.textContent = file.name;
+        const url = URL.createObjectURL(files[0]);
+        objectUrls.push(url);
+        if (img) img.src = url;
+        if (nameEl) nameEl.textContent = files[0].name;
         previewBox.hidden = false;
       }
     });
@@ -1921,23 +1975,70 @@
 
       try {
         const data = JSON.parse(scriptEl.textContent || '{}');
-        const mediaHtml = data.imageUrl
-          ? '<div class="dish-media dish-media--square"><img src="' +
-            escapeHtml(data.imageUrl) +
+        const images =
+          Array.isArray(data.images) && data.images.length
+            ? data.images
+            : data.imageUrl
+            ? [data.imageUrl]
+            : [];
+
+        let mediaHtml = '';
+        if (images.length > 0) {
+          const thumbsHtml =
+            images.length > 1
+              ? '<div class="recipe-thumbs-strip" role="tablist" aria-label="Pilih foto album">' +
+                images
+                  .map(
+                    (url, idx) =>
+                      '<button type="button" class="recipe-thumb-btn' +
+                      (idx === 0 ? ' is-active' : '') +
+                      '" data-modal-thumb="' +
+                      idx +
+                      '" aria-label="Foto ' +
+                      (idx + 1) +
+                      '" aria-current="' +
+                      (idx === 0 ? 'true' : 'false') +
+                      '"><img src="' +
+                      escapeHtml(url) +
+                      '" alt="" width="84" height="58"></button>'
+                  )
+                  .join('') +
+                '</div>'
+              : '';
+
+          const navHtml =
+            images.length > 1
+              ? '<button type="button" class="np-slider-arrow np-slider-arrow--prev" data-modal-prev aria-label="Foto sebelumnya">' +
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+                '<button type="button" class="np-slider-arrow np-slider-arrow--next" data-modal-next aria-label="Foto berikutnya">' +
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>'
+              : '';
+
+          mediaHtml =
+            '<div class="np-slider-stage">' +
+            '<div class="dish-media dish-media--square"><img id="modalGalleryMainImg" src="' +
+            escapeHtml(images[0]) +
             '" alt="' +
             escapeHtml(data.nama) +
-            '" width="680" height="510"></div>'
-          : '<div class="dish-media dish-media--square"><div class="dish-media-placeholder">' +
+            '" width="680" height="510"></div>' +
+            navHtml +
+            '</div>' +
+            thumbsHtml;
+        } else {
+          mediaHtml =
+            '<div class="dish-media dish-media--square"><div class="dish-media-placeholder">' +
             '<span class="placeholder-region">' + escapeHtml(data.daerah) + '</span>' +
             '<div><p class="placeholder-dish">' + escapeHtml(data.nama) + '</p>' +
             '<p class="placeholder-note">Foto belum diunggah ke folder uploads/gallery</p></div>' +
             '</div></div>';
+        }
 
         const html =
           mediaHtml +
           '<div class="tag-row" style="margin-top:1rem;">' +
           '<span class="region-badge">' + escapeHtml(data.daerah) + '</span>' +
           '<span class="category-tag">' + escapeHtml(data.kategori) + '</span>' +
+          (images.length > 1 ? '<span class="category-tag">' + images.length + ' foto</span>' : '') +
           '</div>' +
           '<p style="margin-top:0.75rem;">' + escapeHtml(data.deskripsi) + '</p>' +
           '<p class="meta-line" style="margin-bottom:0;">' +
@@ -1946,6 +2047,28 @@
           '</p>';
 
         openModal(data.nama || 'Foto Galeri', html, button);
+
+        if (images.length > 1) {
+          let activeIdx = 0;
+          const mainImg = modalBody.querySelector('#modalGalleryMainImg');
+          const thumbBtns = Array.from(modalBody.querySelectorAll('[data-modal-thumb]'));
+          const prevBtn = modalBody.querySelector('[data-modal-prev]');
+          const nextBtn = modalBody.querySelector('[data-modal-next]');
+
+          const showIdx = (idx) => {
+            activeIdx = ((idx % images.length) + images.length) % images.length;
+            if (mainImg) mainImg.src = images[activeIdx];
+            thumbBtns.forEach((btn, i) => {
+              const isAct = i === activeIdx;
+              btn.classList.toggle('is-active', isAct);
+              btn.setAttribute('aria-current', isAct ? 'true' : 'false');
+            });
+          };
+
+          thumbBtns.forEach((btn, i) => btn.addEventListener('click', () => showIdx(i)));
+          if (prevBtn) prevBtn.addEventListener('click', () => showIdx(activeIdx - 1));
+          if (nextBtn) nextBtn.addEventListener('click', () => showIdx(activeIdx + 1));
+        }
       } catch (err) {
         openModal('Gagal Memuat Foto', '<p>Data foto galeri tidak dapat dibaca saat ini.</p>', button);
       }

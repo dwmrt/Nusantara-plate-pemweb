@@ -20,6 +20,9 @@ $dashboardHref = $basePath . ($isAdminUser ? 'admin/dashboard.php' : 'user/dashb
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <?php if (!empty($loadDataTables)): ?>
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
+  <?php endif; ?>
   <?php $cssVer = @filemtime(dirname(__DIR__) . '/assets/css/style.css') ?: '1'; ?>
   <link rel="stylesheet" href="<?= e($basePath) ?>assets/css/style.css?v=<?= e((string) $cssVer) ?>">
 </head>

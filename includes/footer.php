@@ -64,6 +64,13 @@
   <?php if (!empty($loadSweetAlert)): ?>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" defer></script>
   <?php endif; ?>
+  <?php if (!empty($loadChartJs)): ?>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <?php endif; ?>
+  <?php if (!empty($loadDataTables)): ?>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js" defer></script>
+    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js" defer></script>
+  <?php endif; ?>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
@@ -72,6 +79,10 @@
   $animJsVer = @filemtime(dirname(__DIR__) . '/assets/js/animations.js') ?: '1';
   ?>
   <script src="<?= e($footerBasePath) ?>assets/js/main.js?v=<?= e((string) $mainJsVer) ?>" defer></script>
+  <?php if (!empty($loadAdminJs)): ?>
+    <?php $adminJsVer = @filemtime(dirname(__DIR__) . '/assets/js/admin.js') ?: '1'; ?>
+    <script src="<?= e($footerBasePath) ?>assets/js/admin.js?v=<?= e((string) $adminJsVer) ?>" defer></script>
+  <?php endif; ?>
   <script type="module" src="<?= e($footerBasePath) ?>assets/js/animations.js?v=<?= e((string) $animJsVer) ?>"></script>
 </body>
 </html>

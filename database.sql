@@ -12,6 +12,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `likes`;
 DROP TABLE IF EXISTS `favorites`;
 DROP TABLE IF EXISTS `comments`;
+DROP TABLE IF EXISTS `gallery_photos`;
+DROP TABLE IF EXISTS `article_photos`;
 DROP TABLE IF EXISTS `login_attempts`;
 DROP TABLE IF EXISTS `messages`;
 DROP TABLE IF EXISTS `gallery`;
@@ -80,6 +82,22 @@ CREATE TABLE `articles` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabel: article_photos
+-- Menyimpan foto tambahan (album/slider) untuk setiap artikel resep
+
+CREATE TABLE `article_photos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `article_id` INT UNSIGNED NOT NULL,
+  `file_foto` VARCHAR(255) NOT NULL,
+  `urutan` SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_article_photos_article_id` (`article_id`),
+  CONSTRAINT `fk_article_photos_article`
+    FOREIGN KEY (`article_id`) REFERENCES `articles` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Tabel: gallery
 -- Menyimpan foto makanan khas daerah untuk galeri publik & user
 
@@ -105,6 +123,22 @@ CREATE TABLE `gallery` (
   KEY `idx_gallery_created_at` (`created_at`),
   CONSTRAINT `fk_gallery_user`
     FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabel: gallery_photos
+-- Menyimpan foto tambahan (album) untuk setiap satu item galeri makanan
+
+CREATE TABLE `gallery_photos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `gallery_id` INT UNSIGNED NOT NULL,
+  `file_foto` VARCHAR(255) NOT NULL,
+  `urutan` SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_gallery_photos_gallery_id` (`gallery_id`),
+  CONSTRAINT `fk_gallery_photos_gallery`
+    FOREIGN KEY (`gallery_id`) REFERENCES `gallery` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

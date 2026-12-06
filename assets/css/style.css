@@ -3105,6 +3105,322 @@ a.pagination-link:hover {
   border-color: var(--error-border);
 }
 
+/* Dashboard Admin, Grafik Chart.js, Status Pill, dan Tema DataTables (Tahap 6) */
+.admin-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 900px) {
+  .admin-charts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chart-card--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.chart-card-sub {
+  margin: -0.55rem 0 1rem;
+}
+
+.chart-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 260px;
+}
+
+.chart-canvas-wrap--tall {
+  height: 300px;
+}
+
+.admin-form-card {
+  max-width: 680px;
+  margin-bottom: 1.5rem;
+}
+
+.admin-form-card--wide {
+  max-width: 780px;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-tag);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.status-pill--aktif {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.status-pill--nonaktif {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error-border);
+}
+
+.status-pill--pending {
+  background-color: #FEF7EC;
+  color: #8A4B08;
+  border: 1px solid #D99B26;
+}
+
+.status-pill--role {
+  background-color: var(--bg-mori);
+  color: var(--ink-nila);
+  border: 1px solid var(--border-krem);
+}
+
+.table-media-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 180px;
+}
+
+.table-thumb {
+  width: 56px;
+  height: 42px;
+  border-radius: var(--radius-tag);
+  object-fit: cover;
+  border: 1px solid var(--border-krem);
+  flex-shrink: 0;
+}
+
+.table-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.js-admin-datatable td {
+  vertical-align: middle;
+}
+
+.js-admin-datatable td:last-child {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.btn-xs {
+  min-height: 38px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.message-body-cell {
+  min-width: 240px;
+  max-width: 460px;
+  line-height: 1.55;
+  color: var(--ink-nila);
+}
+
+/* Override visual DataTables agar selaras tema Batik Nila & Kain Mori */
+.dt-container {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--ink-nila);
+}
+
+.dt-container .dt-layout-row {
+  margin-block: 0.65rem;
+  gap: 0.75rem;
+}
+
+.dt-container .dt-search input,
+.dt-container .dt-length select {
+  min-height: 40px;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background-color: var(--surface-card);
+  color: var(--ink-nila);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+}
+
+.dt-container .dt-paging .dt-paging-button {
+  min-height: 38px;
+  min-width: 38px;
+  border-radius: var(--radius-control) !important;
+  border: 1px solid var(--border-krem) !important;
+  background: var(--surface-card) !important;
+  color: var(--ink-nila) !important;
+  font-weight: 600;
+}
+
+.dt-container .dt-paging .dt-paging-button.current,
+.dt-container .dt-paging .dt-paging-button.current:hover {
+  background: var(--accent-sogan-accessible) !important;
+  border-color: var(--accent-sogan-accessible) !important;
+  color: #FFFFFF !important;
+}
+
+.dt-container .dt-paging .dt-paging-button:not(.disabled):not(.current):hover {
+  background: var(--bg-mori) !important;
+  border-color: var(--accent-sogan) !important;
+  color: var(--accent-sogan-accessible) !important;
+}
+
+/* Multi-upload preview grid, foto tersimpan, dan slider album detail artikel */
+.upload-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+}
+
+.upload-preview-grid[hidden] {
+  display: none;
+}
+
+.upload-preview-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.upload-preview-tile img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-tag);
+  border: 1px solid var(--border-krem);
+}
+
+.upload-preview-tile-name {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.existing-photos-block {
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+}
+
+.existing-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 0.75rem;
+}
+
+.existing-photo-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-tag);
+  padding: 0.35rem;
+}
+
+.existing-photo-tile img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-tag);
+}
+
+.existing-photo-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-sogan-accessible);
+  text-align: center;
+}
+
+.existing-photo-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--error-text);
+  min-height: 28px;
+}
+
+.existing-photo-remove input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--error-border);
+}
+
+.np-slider--detail .np-slider-arrow {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.np-slider--detail .np-slider-arrow:hover {
+  transform: translateY(-50%) scale(1.05);
+}
+
+.recipe-detail-media-viewport {
+  border-radius: var(--radius-card);
+}
+
+.recipe-detail-media--slide {
+  border: none;
+  border-radius: 0;
+}
+
+.recipe-thumbs-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.recipe-thumb-btn {
+  padding: 2px;
+  border: 2px solid var(--border-krem);
+  border-radius: var(--radius-control);
+  background-color: var(--surface-card);
+  overflow: hidden;
+  width: 84px;
+  height: 58px;
+  flex-shrink: 0;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.recipe-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.recipe-thumb-btn:hover {
+  border-color: var(--ink-nila);
+}
+
+.recipe-thumb-btn.is-active {
+  border-color: var(--accent-sogan-accessible);
+}
+
 /* State Error & Empty (R-27) */
 .state-box {
   background-color: var(--surface-card);

@@ -47,27 +47,39 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 - Halaman **CRUD Galeri Saya** (`user/galeri.php`) dan **CRUD Resep Saya** (`user/resep.php`) lengkap dengan validasi ganda JS + PHP sesuai PRD Bagian 6.2 (judul, daerah, jenis, asal-usul minimal 100 karakter dengan penghitung huruf, bahan & langkah per baris, porsi, waktu masak, kesulitan, narasumber, dan foto JPG/PNG maks 2 MB).
 - Perlindungan kepemilikan data ketat (`WHERE id = :id AND user_id = :uid`) sehingga perubahan atau penghapusan konten milik user lain lewat manipulasi URL ditolak oleh server, serta dialog konfirmasi hapus menggunakan **SweetAlert2**.
 
-### Tahap 6 sampai 8 (Rencana Sesuai `prd.md`)
-- **Tahap 6:** Dashboard & CRUD Admin (`admin/`) dengan Chart.js, DataTables, dan manajemen Pesan Masuk.
-- **Tahap 7 & 8:** Fitur tambahan (komentar & rating, favorit, cetak resep, export) serta pengujian 14 kriteria penerimaan.
+### Tahap 6 (Selesai)
+- Navigasi segmen Admin (`includes/admin_nav.php`) dan pembaruan **Dashboard Admin** (`admin/dashboard.php`) dengan 4 kartu statistik interaktif, **3 grafik Chart.js** langsung dari database (Pendaftar per Bulan, Artikel per Jenis Makanan, dan Persebaran Resep per Daerah), serta tabel 5 akun & 5 resep terbaru.
+- **CRUD User** (`admin/users.php`) dengan tabel interaktif DataTables, tambah/edit akun, ubah role, reset password opsional, tombol cepat **Aktifkan / Nonaktifkan** akun, hapus akun beserta pembersihan file foto terkait, dan proteksi diri agar admin tidak menghapus/menonaktifkan akunnya sendiri.
+- **CRUD Artikel** (`admin/articles.php`) dan **CRUD Galeri** (`admin/gallery.php`) lintas semua kontributor dengan tabel interaktif DataTables, moderasi status artikel (`publish`/`pending`), dukungan **album multi-foto (hingga 5 foto per 1 artikel / 1 item galeri)** melalui tabel `article_photos` dan `gallery_photos`, serta konfirmasi hapus SweetAlert2.
+- **Daftar Pesan Masuk** (`admin/messages.php`) dari formulir Contact Us dalam tabel DataTables dengan tombol balas email dan hapus pesan.
+
+### Tahap 7 & 8 (Rencana Sesuai `prd.md`)
+- **Tahap 7:** Fitur tambahan (komentar & rating 1 sampai 5 bintang, resep favorit, cetak resep & penghitung porsi, export data admin ke Excel/PDF).
+- **Tahap 8:** Keamanan akhir, data demo, dan pengujian seluruh 14 kriteria penerimaan.
 
 ## Struktur Proyek
 
 ```text
 pemrograman-web-UAS/
 ├── admin/
-│   └── dashboard.php
+│   ├── articles.php
+│   ├── dashboard.php
+│   ├── gallery.php
+│   ├── messages.php
+│   └── users.php
 ├── assets/
 │   ├── css/style.css          
 │   ├── images/
 │   │   └── culinary-pattern.svg 
 │   └── js/
+│       ├── admin.js
 │       ├── animations.js      
 │       └── main.js           
 ├── config/
 │   ├── database.example.php   
 │   └── database.php           
 ├── includes/
+│   ├── admin_nav.php
 │   ├── auth.php
 │   ├── crop_modal.php
 │   ├── footer.php

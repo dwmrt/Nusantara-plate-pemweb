@@ -53,11 +53,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 exit;
             }
 
+            $extraPhotosToDelete = fetch_gallery_extra_photos($pdo, $deleteId);
+
             $delStmt = $pdo->prepare('DELETE FROM gallery WHERE id = :id AND user_id = :uid');
             $delStmt->execute([':id' => $deleteId, ':uid' => $userId]);
 
             if (!empty($owned['file_foto'])) {
                 delete_upload_file((string) $owned['file_foto'], 'gallery');
+            }
+            foreach ($extraPhotosToDelete as $ep) {
+                delete_upload_file((string) ($ep['file_foto'] ?? ''), 'gallery');
             }
 
             $_SESSION['flash_success'] = 'Foto makanan berhasil dihapus dari galeri Anda.';
@@ -108,25 +113,45 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $errors['deskripsi'] = 'Deskripsi maksimal 1000 karakter.';
         }
 
-        $hasUpload = isset($_FILES['file_foto']) && (int) ($_FILES['file_foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-        $uploadedFileName = null;
+        $selectedFiles = normalize_uploaded_files($_FILES['file_foto'] ?? null);
+        $uploadedFileNames = [];
 
-        if ($editId === 0 && !$hasUpload) {
-            $errors['file_foto'] = 'Foto makanan wajib diunggah (format JPG atau PNG, maksimal 2 MB).';
-        } elseif (empty($errors) && $hasUpload) {
-            $uploadResult = handle_image_upload($_FILES['file_foto'], 'gallery');
+        if ($editId === 0 && empty($selectedFiles)) {
+            $errors['file_foto'] = 'Foto makanan wajib diunggah (1 sampai 5 foto JPG/PNG, maksimal 2 MB per foto).';
+        } elseif (empty($errors) && !empty($selectedFiles)) {
+            $uploadResult = handle_multi_image_upload($selectedFiles, 'gallery', 5);
             if (!$uploadResult['ok']) {
                 $errors['file_foto'] = $uploadResult['error'] ?? 'Foto gagal diunggah.';
             } else {
-                $uploadedFileName = $uploadResult['filename'] ?? null;
+                $uploadedFileNames = $uploadResult['filenames'] ?? [];
             }
         }
 
         if (empty($errors)) {
+            $replaceCover = !empty($_POST['ganti_sampul']);
+            $removeExtraIds = array_values(array_filter(
+                array_map(static fn ($v): int => (int) $v, (array) ($_POST['hapus_foto_tambahan'] ?? [])),
+                static fn (int $id): bool => $id > 0
+            ));
+
             try {
+                $pdo->beginTransaction();
+
                 if ($editId > 0) {
                     $oldFile = $editingItem['file_foto'] ?? null;
-                    $finalFile = $uploadedFileName ?? $oldFile;
+                    $finalCover = $oldFile;
+                    $extraToInsert = [];
+                    $deleteOldCover = false;
+
+                    if (!empty($uploadedFileNames)) {
+                        if (empty($oldFile) || $replaceCover) {
+                            $finalCover = $uploadedFileNames[0];
+                            $extraToInsert = array_slice($uploadedFileNames, 1);
+                            $deleteOldCover = !empty($oldFile) && $oldFile !== $finalCover;
+                        } else {
+                            $extraToInsert = $uploadedFileNames;
+                        }
+                    }
 
                     $upd = $pdo->prepare(
                         'UPDATE gallery
@@ -137,18 +162,51 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ':nama' => $formValues['nama_makanan'],
                         ':daerah' => $formValues['daerah'],
                         ':kategori' => $formValues['kategori'],
-                        ':foto' => $finalFile,
+                        ':foto' => $finalCover,
                         ':deskripsi' => $formValues['deskripsi'] !== '' ? $formValues['deskripsi'] : null,
                         ':id' => $editId,
                         ':uid' => $userId,
                     ]);
 
-                    if ($uploadedFileName !== null && !empty($oldFile) && $oldFile !== $uploadedFileName) {
-                        delete_upload_file((string) $oldFile, 'gallery');
+                    $removedExtraFiles = [];
+                    if (!empty($removeExtraIds)) {
+                        $selExtra = $pdo->prepare('SELECT id, file_foto FROM gallery_photos WHERE id = :pid AND gallery_id = :gid LIMIT 1');
+                        $delExtra = $pdo->prepare('DELETE FROM gallery_photos WHERE id = :pid AND gallery_id = :gid');
+                        foreach ($removeExtraIds as $pid) {
+                            $selExtra->execute([':pid' => $pid, ':gid' => $editId]);
+                            $extraRow = $selExtra->fetch();
+                            if ($extraRow !== false) {
+                                $delExtra->execute([':pid' => $pid, ':gid' => $editId]);
+                                $removedExtraFiles[] = (string) $extraRow['file_foto'];
+                            }
+                        }
                     }
 
-                    $_SESSION['flash_success'] = 'Foto galeri berhasil diperbarui dan langsung tampil di galeri publik.';
+                    if (!empty($extraToInsert)) {
+                        $maxUrutanStmt = $pdo->prepare('SELECT COALESCE(MAX(urutan), 0) FROM gallery_photos WHERE gallery_id = :gid');
+                        $maxUrutanStmt->execute([':gid' => $editId]);
+                        $urutan = (int) $maxUrutanStmt->fetchColumn();
+                        $insPhoto = $pdo->prepare('INSERT INTO gallery_photos (gallery_id, file_foto, urutan) VALUES (:gid, :file, :urutan)');
+                        foreach ($extraToInsert as $extraFile) {
+                            $urutan++;
+                            $insPhoto->execute([':gid' => $editId, ':file' => $extraFile, ':urutan' => $urutan]);
+                        }
+                    }
+
+                    $pdo->commit();
+
+                    if ($deleteOldCover) {
+                        delete_upload_file((string) $oldFile, 'gallery');
+                    }
+                    foreach ($removedExtraFiles as $rf) {
+                        delete_upload_file($rf, 'gallery');
+                    }
+
+                    $_SESSION['flash_success'] = 'Album foto galeri berhasil diperbarui dan langsung tampil di galeri publik.';
                 } else {
+                    $coverFile = $uploadedFileNames[0];
+                    $extraToInsert = array_slice($uploadedFileNames, 1);
+
                     $ins = $pdo->prepare(
                         'INSERT INTO gallery (user_id, nama_makanan, daerah, kategori, file_foto, deskripsi)
                          VALUES (:uid, :nama, :daerah, :kategori, :foto, :deskripsi)'
@@ -158,18 +216,34 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ':nama' => $formValues['nama_makanan'],
                         ':daerah' => $formValues['daerah'],
                         ':kategori' => $formValues['kategori'],
-                        ':foto' => $uploadedFileName,
+                        ':foto' => $coverFile,
                         ':deskripsi' => $formValues['deskripsi'] !== '' ? $formValues['deskripsi'] : null,
                     ]);
 
-                    $_SESSION['flash_success'] = 'Foto makanan baru berhasil ditambahkan ke galeri Anda.';
+                    $newGalleryId = (int) $pdo->lastInsertId();
+                    if ($newGalleryId > 0 && !empty($extraToInsert)) {
+                        $insPhoto = $pdo->prepare('INSERT INTO gallery_photos (gallery_id, file_foto, urutan) VALUES (:gid, :file, :urutan)');
+                        foreach ($extraToInsert as $idx => $extraFile) {
+                            $insPhoto->execute([':gid' => $newGalleryId, ':file' => $extraFile, ':urutan' => $idx + 1]);
+                        }
+                    }
+
+                    $pdo->commit();
+
+                    $uploadedCount = count($uploadedFileNames);
+                    $_SESSION['flash_success'] = $uploadedCount > 1
+                        ? '1 item galeri baru berhasil ditambahkan dengan ' . $uploadedCount . ' foto di dalamnya.'
+                        : 'Foto makanan baru berhasil ditambahkan ke galeri Anda.';
                 }
 
                 header('Location: galeri.php');
                 exit;
             } catch (PDOException $e) {
-                if ($uploadedFileName !== null) {
-                    delete_upload_file($uploadedFileName, 'gallery');
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                foreach ($uploadedFileNames as $savedFile) {
+                    delete_upload_file($savedFile, 'gallery');
                 }
                 $submitError = 'Gagal menyimpan data foto galeri ke database. Silakan coba lagi.';
             }
@@ -219,6 +293,7 @@ if ($pdo !== null && $userId > 0) {
 
 $isEditing = $formValues['id'] > 0;
 $currentEditImg = $isEditing ? resolve_upload_image($formValues['file_foto'], 'gallery') : null;
+$existingExtraPhotos = ($isEditing && $pdo !== null) ? fetch_gallery_extra_photos($pdo, (int) $formValues['id']) : [];
 
 $basePath = '../';
 $pageTitle = 'Galeri Saya | Nusantara Plate';
@@ -363,36 +438,53 @@ require __DIR__ . '/../includes/header.php';
 
             <div>
               <label for="gal_foto" class="field-label">
-                Foto makanan <?= $isEditing ? '(opsional, isi bila ingin mengganti)' : '<span class="req-mark">*</span>' ?>
+                <?= $isEditing ? 'Tambah foto ke item ini (bisa pilih 1 sampai 5 foto sekaligus)' : 'Foto makanan (bisa pilih 1 sampai 5 foto sekaligus) <span class="req-mark">*</span>' ?>
               </label>
               <input
                 type="file"
                 id="gal_foto"
-                name="file_foto"
+                name="file_foto[]"
                 accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                 class="field-control field-file<?= isset($errors['file_foto']) ? ' is-invalid' : '' ?>"
                 data-image-preview="galFotoPreview"
+                data-max-files="5"
+                multiple
                 <?= !$isEditing ? 'required' : '' ?>
                 aria-describedby="gal_foto_hint gal_foto_err"
                 <?= isset($errors['file_foto']) ? 'aria-invalid="true"' : '' ?>
               >
-              <p id="gal_foto_hint" class="field-hint">Hanya JPG atau PNG asli, maksimal 2 MB.</p>
+              <p id="gal_foto_hint" class="field-hint">
+                Hanya JPG atau PNG asli, maksimal 2 MB per foto (maksimal 5 foto sekali unggah).
+              </p>
               <p id="gal_foto_err" class="field-error" role="alert"><?= e($errors['file_foto'] ?? '') ?></p>
 
-              <div id="galFotoPreview" class="upload-preview-box" hidden>
-                <img src="" alt="Pratinjau foto galeri baru" class="upload-preview-thumb" width="96" height="72">
-                <div class="upload-preview-meta">
-                  <strong class="upload-preview-name"></strong>
-                  <span class="dash-muted">Pratinjau foto baru sebelum disimpan.</span>
-                </div>
-              </div>
+              <div id="galFotoPreview" class="upload-preview-grid" hidden></div>
 
               <?php if ($isEditing && $currentEditImg !== null): ?>
-                <div class="upload-preview-box">
-                  <img src="../<?= e($currentEditImg) ?>" alt="Foto saat ini" class="upload-preview-thumb" width="96" height="72">
-                  <div class="upload-preview-meta">
-                    <strong>Foto tersimpan saat ini</strong>
-                    <span class="dash-muted">Biarkan input kosong jika tidak ingin mengganti foto.</span>
+                <label class="inline-check-label inline-check-label--compact">
+                  <input type="checkbox" name="ganti_sampul" value="1">
+                  <span>Jadikan foto baru pertama sebagai sampul utama</span>
+                </label>
+
+                <div class="existing-photos-block">
+                  <p class="field-label" style="margin-bottom:0.45rem;">Foto tersimpan pada item ini</p>
+                  <div class="existing-photos-grid">
+                    <div class="existing-photo-tile">
+                      <img src="../<?= e($currentEditImg) ?>" alt="Sampul utama galeri" width="110" height="82">
+                      <span class="existing-photo-tag">Sampul Utama</span>
+                    </div>
+                    <?php foreach ($existingExtraPhotos as $ep): ?>
+                      <?php $epUrl = resolve_upload_image($ep['file_foto'] ?? null, 'gallery'); ?>
+                      <?php if ($epUrl !== null): ?>
+                        <div class="existing-photo-tile">
+                          <img src="../<?= e($epUrl) ?>" alt="Foto tambahan galeri" width="110" height="82">
+                          <label class="existing-photo-remove">
+                            <input type="checkbox" name="hapus_foto_tambahan[]" value="<?= (int) $ep['id'] ?>">
+                            <span>Hapus</span>
+                          </label>
+                        </div>
+                      <?php endif; ?>
+                    <?php endforeach; ?>
                   </div>
                 </div>
               <?php endif; ?>

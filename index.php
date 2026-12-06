@@ -611,7 +611,8 @@ require __DIR__ . '/includes/header.php';
                   <?php foreach ($gallerySliderItems as $gIndex => $photo): ?>
                     <?php
                     $galleryPayloadId = 'gallery-data-' . (int) $photo['id'];
-                    $galleryImg = resolve_upload_image($photo['file_foto'] ?? null, 'gallery');
+                    $allGalleryImgs = resolve_gallery_all_images($pdo, $photo);
+                    $galleryImg = $allGalleryImgs[0] ?? null;
                     $renderedPayloads[$galleryPayloadId] = [
                         'nama' => $photo['nama_makanan'] ?? '',
                         'daerah' => $photo['daerah'] ?? '',
@@ -620,6 +621,7 @@ require __DIR__ . '/includes/header.php';
                         'penulis' => $photo['penulis'] ?? '-',
                         'tanggal' => format_tanggal_id($photo['created_at'] ?? null),
                         'imageUrl' => $galleryImg,
+                        'images' => $allGalleryImgs,
                     ];
                     ?>
                     <article

@@ -232,3 +232,183 @@ function delete_upload_file(?string $filename, string $subdir): void
         @unlink($absolutePath);
     }
 }
+
+/**
+ * Menormalkan $_FILES['field'] (tunggal maupun multiple) menjadi daftar file yang benar-benar dipilih.
+ *
+ * @return list<array{name: string, type: string, tmp_name: string, error: int, size: int}>
+ */
+function normalize_uploaded_files(?array $fileInput): array
+{
+    if ($fileInput === null || !isset($fileInput['error'])) {
+        return [];
+    }
+
+    if (!is_array($fileInput['error'])) {
+        if ((int) $fileInput['error'] === UPLOAD_ERR_NO_FILE) {
+            return [];
+        }
+        return [[
+            'name' => (string) ($fileInput['name'] ?? ''),
+            'type' => (string) ($fileInput['type'] ?? ''),
+            'tmp_name' => (string) ($fileInput['tmp_name'] ?? ''),
+            'error' => (int) $fileInput['error'],
+            'size' => (int) ($fileInput['size'] ?? 0),
+        ]];
+    }
+
+    $normalized = [];
+    $count = count($fileInput['error']);
+    for ($i = 0; $i < $count; $i++) {
+        $err = (int) ($fileInput['error'][$i] ?? UPLOAD_ERR_NO_FILE);
+        if ($err === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        $normalized[] = [
+            'name' => (string) ($fileInput['name'][$i] ?? ''),
+            'type' => (string) ($fileInput['type'][$i] ?? ''),
+            'tmp_name' => (string) ($fileInput['tmp_name'][$i] ?? ''),
+            'error' => $err,
+            'size' => (int) ($fileInput['size'][$i] ?? 0),
+        ];
+    }
+
+    return $normalized;
+}
+
+/**
+ * Validasi dan simpan beberapa foto JPG/PNG (maksimal $maxCount file, masing-masing maks 2 MB).
+ * Jika ada satu file yang tidak valid, seluruh unggahan dibatalkan agar tidak menyisakan file yatim.
+ *
+ * @param list<array{name: string, type: string, tmp_name: string, error: int, size: int}> $files
+ * @return array{ok: bool, filenames?: list<string>, error?: string}
+ */
+function handle_multi_image_upload(array $files, string $subdir, int $maxCount = 5): array
+{
+    if (empty($files)) {
+        return ['ok' => true, 'filenames' => []];
+    }
+
+    if (count($files) > $maxCount) {
+        return ['ok' => false, 'error' => 'Maksimal ' . $maxCount . ' foto dapat diunggah sekaligus.'];
+    }
+
+    $maxBytes = 2 * 1024 * 1024;
+    $allowed = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+    ];
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $validated = [];
+
+    foreach ($files as $idx => $file) {
+        $label = $file['name'] !== '' ? '"' . $file['name'] . '"' : 'Foto #' . ($idx + 1);
+
+        if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['ok' => false, 'error' => 'File ' . $label . ' gagal diunggah.'];
+        }
+
+        if ((int) ($file['size'] ?? 0) > $maxBytes) {
+            return ['ok' => false, 'error' => 'Ukuran file ' . $label . ' melebihi batas maksimal 2 MB.'];
+        }
+
+        $mime = $finfo->file((string) $file['tmp_name']);
+        if (!isset($allowed[$mime])) {
+            return ['ok' => false, 'error' => 'Format file ' . $label . ' harus JPG atau PNG asli.'];
+        }
+
+        $validated[] = [
+            'tmp_name' => (string) $file['tmp_name'],
+            'ext' => $allowed[$mime],
+        ];
+    }
+
+    $targetDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . trim($subdir, '/');
+    if (!is_dir($targetDir) && !mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+        return ['ok' => false, 'error' => 'Folder penyimpanan foto tidak dapat dibuat.'];
+    }
+
+    $saved = [];
+    foreach ($validated as $item) {
+        $newName = bin2hex(random_bytes(16)) . '.' . $item['ext'];
+        $destination = $targetDir . DIRECTORY_SEPARATOR . $newName;
+
+        if (!move_uploaded_file($item['tmp_name'], $destination)) {
+            foreach ($saved as $rollbackFile) {
+                delete_upload_file($rollbackFile, $subdir);
+            }
+            return ['ok' => false, 'error' => 'Gagal menyimpan salah satu file foto ke server.'];
+        }
+        $saved[] = $newName;
+    }
+
+    return ['ok' => true, 'filenames' => $saved];
+}
+
+/**
+ * Mengambil daftar foto tambahan artikel dari tabel article_photos (aman jika tabel belum dibuat).
+ *
+ * @return list<array{id: int, file_foto: string, urutan: int}>
+ */
+function fetch_article_extra_photos(PDO $pdo, int $articleId): array
+{
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT id, file_foto, urutan
+             FROM article_photos
+             WHERE article_id = :aid
+             ORDER BY urutan ASC, id ASC'
+        );
+        $stmt->execute([':aid' => $articleId]);
+        return $stmt->fetchAll();
+    } catch (PDOException $e) {
+        return [];
+    }
+}
+
+/**
+ * Mengambil daftar foto tambahan untuk satu item galeri dari tabel gallery_photos.
+ *
+ * @return list<array{id: int, file_foto: string, urutan: int}>
+ */
+function fetch_gallery_extra_photos(PDO $pdo, int $galleryId): array
+{
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT id, file_foto, urutan
+             FROM gallery_photos
+             WHERE gallery_id = :gid
+             ORDER BY urutan ASC, id ASC'
+        );
+        $stmt->execute([':gid' => $galleryId]);
+        return $stmt->fetchAll();
+    } catch (PDOException $e) {
+        return [];
+    }
+}
+
+/**
+ * Mengambil seluruh URL foto (sampul utama + tambahan) untuk satu item galeri.
+ *
+ * @return list<string>
+ */
+function resolve_gallery_all_images(?PDO $pdo, array $galleryRow): array
+{
+    $images = [];
+    $primary = resolve_upload_image($galleryRow['file_foto'] ?? null, 'gallery');
+    if ($primary !== null) {
+        $images[] = $primary;
+    }
+
+    $gid = (int) ($galleryRow['id'] ?? 0);
+    if ($pdo !== null && $gid > 0) {
+        foreach (fetch_gallery_extra_photos($pdo, $gid) as $ep) {
+            $url = resolve_upload_image($ep['file_foto'] ?? null, 'gallery');
+            if ($url !== null && !in_array($url, $images, true)) {
+                $images[] = $url;
+            }
+        }
+    }
+
+    return $images;
+}

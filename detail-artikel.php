@@ -76,7 +76,22 @@ if ($notFound) {
 $bahanList = $article !== null ? parse_baris((string) ($article['bahan'] ?? '')) : [];
 $langkahList = $article !== null ? parse_baris((string) ($article['langkah'] ?? '')) : [];
 $asalUsulParagraphs = $article !== null ? parse_baris((string) ($article['asal_usul'] ?? '')) : [];
-$dishImage = $article !== null ? resolve_upload_image($article['gambar'] ?? null, 'articles') : null;
+$dishImages = [];
+if ($article !== null) {
+    $primaryImg = resolve_upload_image($article['gambar'] ?? null, 'articles');
+    if ($primaryImg !== null) {
+        $dishImages[] = $primaryImg;
+    }
+    if ($pdo !== null) {
+        foreach (fetch_article_extra_photos($pdo, (int) $article['id']) as $ep) {
+            $epUrl = resolve_upload_image($ep['file_foto'] ?? null, 'articles');
+            if ($epUrl !== null && !in_array($epUrl, $dishImages, true)) {
+                $dishImages[] = $epUrl;
+            }
+        }
+    }
+}
+$dishImage = $dishImages[0] ?? null;
 $authorAvatar = $article !== null ? resolve_upload_image($article['penulis_foto'] ?? null, 'users') : null;
 
 $pageTitle = $article !== null
@@ -157,25 +172,83 @@ require __DIR__ . '/includes/header.php';
       <section class="content-section recipe-detail-body-section">
         <div class="page-container">
           <div class="recipe-detail-media-wrap">
-            <div class="dish-media recipe-detail-media">
-              <?php if ($dishImage !== null): ?>
-                <img
-                  src="<?= e($dishImage) ?>"
-                  alt="<?= e($article['judul']) ?>"
-                  width="1120"
-                  height="640"
-                  fetchpriority="high"
-                >
-              <?php else: ?>
-                <div class="dish-media-placeholder">
-                  <span class="placeholder-region"><?= icon_location() ?><span><?= e($article['daerah']) ?></span></span>
-                  <div>
-                    <p class="placeholder-dish"><?= e($article['judul']) ?></p>
-                    <p class="placeholder-note">Foto hidangan belum tersedia di uploads/articles</p>
+            <?php if (count($dishImages) > 1): ?>
+              <div
+                id="recipeDetailSlider"
+                class="np-slider np-slider--detail"
+                data-np-slider
+                data-interval="5000"
+                role="region"
+                aria-roledescription="carousel"
+                aria-label="Album foto <?= e($article['judul']) ?>"
+              >
+                <div class="np-slider-stage">
+                  <div class="np-slider-viewport recipe-detail-media-viewport">
+                    <div class="np-slider-track">
+                      <?php foreach ($dishImages as $imgIdx => $imgUrl): ?>
+                        <div
+                          class="np-slide"
+                          role="group"
+                          aria-roledescription="slide"
+                          aria-label="Foto <?= $imgIdx + 1 ?> dari <?= count($dishImages) ?>: <?= e($article['judul']) ?>"
+                        >
+                          <div class="dish-media recipe-detail-media recipe-detail-media--slide">
+                            <img
+                              src="<?= e($imgUrl) ?>"
+                              alt="<?= e($article['judul']) ?> (Foto <?= $imgIdx + 1 ?>)"
+                              width="1120"
+                              height="640"
+                              <?= $imgIdx === 0 ? 'fetchpriority="high"' : 'loading="lazy"' ?>
+                            >
+                          </div>
+                        </div>
+                      <?php endforeach; ?>
+                    </div>
                   </div>
+
+                  <button type="button" class="np-slider-arrow np-slider-arrow--prev" data-slider-prev aria-label="Foto sebelumnya">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                  </button>
+                  <button type="button" class="np-slider-arrow np-slider-arrow--next" data-slider-next aria-label="Foto berikutnya">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                  </button>
                 </div>
-              <?php endif; ?>
-            </div>
+
+                <div class="recipe-thumbs-strip" role="tablist" aria-label="Pilih foto hidangan">
+                  <?php foreach ($dishImages as $thumbIdx => $imgUrl): ?>
+                    <button
+                      type="button"
+                      class="recipe-thumb-btn<?= $thumbIdx === 0 ? ' is-active' : '' ?>"
+                      data-slider-dot="<?= $thumbIdx ?>"
+                      aria-label="Tampilkan foto <?= $thumbIdx + 1 ?>"
+                      aria-current="<?= $thumbIdx === 0 ? 'true' : 'false' ?>"
+                    >
+                      <img src="<?= e($imgUrl) ?>" alt="" width="96" height="64" loading="lazy">
+                    </button>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+            <?php else: ?>
+              <div class="dish-media recipe-detail-media">
+                <?php if ($dishImage !== null): ?>
+                  <img
+                    src="<?= e($dishImage) ?>"
+                    alt="<?= e($article['judul']) ?>"
+                    width="1120"
+                    height="640"
+                    fetchpriority="high"
+                  >
+                <?php else: ?>
+                  <div class="dish-media-placeholder">
+                    <span class="placeholder-region"><?= icon_location() ?><span><?= e($article['daerah']) ?></span></span>
+                    <div>
+                      <p class="placeholder-dish"><?= e($article['judul']) ?></p>
+                      <p class="placeholder-note">Foto hidangan belum tersedia di uploads/articles</p>
+                    </div>
+                  </div>
+                <?php endif; ?>
+              </div>
+            <?php endif; ?>
 
             <dl class="recipe-specs recipe-specs--detail" aria-label="Ringkasan informasi resep">
               <div>

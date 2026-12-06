@@ -237,7 +237,9 @@ require __DIR__ . '/includes/header.php';
             <?php foreach ($galleryItems as $photo): ?>
               <?php
               $payloadId = 'gallery-data-' . (int) $photo['id'];
-              $imgPath = resolve_upload_image($photo['file_foto'] ?? null, 'gallery');
+              $allGalleryImgs = resolve_gallery_all_images($pdo, $photo);
+              $imgPath = $allGalleryImgs[0] ?? null;
+              $photoCount = count($allGalleryImgs);
               $renderedPayloads[$payloadId] = [
                   'nama' => $photo['nama_makanan'] ?? '',
                   'daerah' => $photo['daerah'] ?? '',
@@ -246,6 +248,7 @@ require __DIR__ . '/includes/header.php';
                   'penulis' => $photo['penulis'] ?? '-',
                   'tanggal' => format_tanggal_id($photo['created_at'] ?? null),
                   'imageUrl' => $imgPath,
+                  'images' => $allGalleryImgs,
               ];
               ?>
               <article class="gallery-card" data-motion-card>
@@ -274,7 +277,9 @@ require __DIR__ . '/includes/header.php';
                       </div>
                     <?php endif; ?>
                   </div>
-                  <span class="gallery-zoom-hint" aria-hidden="true">Perbesar</span>
+                  <?php if ($photoCount > 1): ?>
+                    <span class="gallery-zoom-hint" aria-hidden="true"><?= $photoCount ?> Foto</span>
+                  <?php endif; ?>
                 </button>
 
                 <div class="gallery-card-body">
