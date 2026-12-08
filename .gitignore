@@ -1,4 +1,5 @@
 config/database.php
-uploads/
+uploads/*
+!uploads/.htaccess
 vendor/
 .DS_Store

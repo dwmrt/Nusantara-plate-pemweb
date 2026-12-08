@@ -3208,9 +3208,27 @@ a.pagination-link:hover {
   vertical-align: middle;
 }
 
+.js-admin-datatable td[data-order] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .js-admin-datatable td:last-child {
   white-space: nowrap;
   width: 1%;
+}
+
+.dt-container table.dataTable th.dt-type-date,
+.dt-container table.dataTable td.dt-type-date,
+.dt-container table.dataTable th.dt-type-numeric,
+.dt-container table.dataTable td.dt-type-numeric {
+  text-align: left;
+}
+
+.dt-container table.dataTable th.dt-type-date div.dt-column-header,
+.dt-container table.dataTable th.dt-type-numeric div.dt-column-header {
+  flex-direction: row;
+  justify-content: flex-start;
 }
 
 .btn-xs {

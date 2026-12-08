@@ -59,8 +59,10 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 - **Penghitung Jumlah Porsi** (`detail-artikel.php`, `assets/js/main.js`): pengatur jumlah porsi (`-`/`+`/`Reset`) yang otomatis menghitung ulang takaran angka pada daftar bahan secara real-time.
 - **Export Data Admin** (`admin/export.php`): unduh data pengguna dan artikel resep dalam format **Excel (`.xls`)** maupun laporan siap cetak **PDF** langsung dari Dashboard Admin, Kelola User, dan Kelola Artikel.
 
-### Tahap 8 (Rencana Sesuai `prd.md`)
-- **Tahap 8:** Keamanan akhir, data demo, dan pengujian seluruh 14 kriteria penerimaan.
+### Tahap 8 (Selesai)
+- **Penguatan Keamanan Server & HTTP:** penambahan `.htaccess` di root (menonaktifkan directory listing, memblokir akses langsung ke `database.sql`, `prd.md`, `config/database.php`, dan `.git`), `includes/.htaccess` (memblokir akses HTTP langsung ke file helper PHP), `uploads/.htaccess` (menonaktifkan eksekusi PHP/skrip di folder unggahan), serta header keamanan HTTP (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`) pada `includes/header.php`.
+- **Konfigurasi Bahasa Repositori:** penambahan `.gitattributes` agar seluruh file `.php` terdeteksi konsisten sebagai PHP di GitHub.
+- **Audit Kode & Pengujian Menyeluruh:** pemeriksaan sintaks seluruh 29 file PHP (`php -l`) dan 3 file JavaScript (`node --check`), audit token CSRF pada semua form `POST`, penamaan file lowercase, serta pengujian otomatis terhadap seluruh **14 kriteria penerimaan** pada `prd.md` langsung di Apache dan MySQL XAMPP.
 
 ## Struktur Proyek
 
@@ -74,17 +76,19 @@ pemrograman-web-UAS/
 │   ├── messages.php
 │   └── users.php
 ├── assets/
-│   ├── css/style.css          
+│   ├── css/
+│   │   └── style.css
 │   ├── images/
-│   │   └── culinary-pattern.svg 
+│   │   └── culinary-pattern.svg
 │   └── js/
 │       ├── admin.js
-│       ├── animations.js      
-│       └── main.js           
+│       ├── animations.js
+│       └── main.js
 ├── config/
-│   ├── database.example.php   
-│   └── database.php           
+│   ├── database.example.php
+│   └── database.php
 ├── includes/
+│   ├── .htaccess
 │   ├── admin_nav.php
 │   ├── auth.php
 │   ├── crop_modal.php
@@ -93,6 +97,7 @@ pemrograman-web-UAS/
 │   ├── header.php
 │   └── user_nav.php
 ├── uploads/
+│   ├── .htaccess
 │   ├── articles/
 │   ├── gallery/
 │   └── users/
@@ -102,6 +107,9 @@ pemrograman-web-UAS/
 │   ├── galeri.php
 │   ├── profil.php
 │   └── resep.php
+├── .gitattributes
+├── .gitignore
+├── .htaccess
 ├── artikel.php
 ├── captcha.php
 ├── database.sql

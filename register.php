@@ -123,72 +123,76 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
         }
 
-        if (empty($errors)) {
-            if ($pdo === null) {
-                $formError = $dbError ?? 'Pendaftaran belum dapat diproses karena koneksi database tidak aktif.';
-            } else {
-                try {
+        if ($pdo !== null && (!isset($errors['username']) || !isset($errors['email']))) {
+            try {
+                if (!isset($errors['username'])) {
                     $checkUserStmt = $pdo->prepare('SELECT id FROM users WHERE username = :username LIMIT 1');
                     $checkUserStmt->execute([':username' => $old['username']]);
                     if ($checkUserStmt->fetch() !== false) {
                         $errors['username'] = 'Username sudah terdaftar. Silakan gunakan username lain.';
                     }
+                }
 
+                if (!isset($errors['email'])) {
                     $checkEmailStmt = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
                     $checkEmailStmt->execute([':email' => $old['email']]);
                     if ($checkEmailStmt->fetch() !== false) {
                         $errors['email'] = 'Email sudah terdaftar. Silakan gunakan email lain.';
                     }
+                }
+            } catch (PDOException $e) {
+                $formError = 'Terjadi kendala saat memeriksa data ke database. Pastikan tabel users tersedia.';
+            }
+        }
 
-                    if (empty($errors)) {
-                        $uploadedFilename = null;
+        if (empty($errors) && $formError === null) {
+            if ($pdo === null) {
+                $formError = $dbError ?? 'Pendaftaran belum dapat diproses karena koneksi database tidak aktif.';
+            } else {
+                $uploadedFilename = null;
 
-                        if ($hasPhoto) {
-                            $uploadResult = handle_image_upload($_FILES['foto'], 'users');
-                            if (!$uploadResult['ok']) {
-                                $errors['foto'] = $uploadResult['error'] ?? 'Gagal menyimpan foto profil.';
-                            } else {
-                                $uploadedFilename = $uploadResult['filename'] ?? null;
-                            }
-                        }
-
-                        if (empty($errors)) {
-                            try {
-                                $insertStmt = $pdo->prepare(
-                                    "INSERT INTO users (nama, username, alamat, telp, email, password, foto, role, status)
-                                     VALUES (:nama, :username, :alamat, :telp, :email, :password, :foto, 'user', 'aktif')"
-                                );
-                                $insertStmt->execute([
-                                    ':nama' => $old['nama'],
-                                    ':username' => $old['username'],
-                                    ':alamat' => $old['alamat'],
-                                    ':telp' => $old['telp'],
-                                    ':email' => $old['email'],
-                                    ':password' => password_hash($password, PASSWORD_DEFAULT),
-                                    ':foto' => $uploadedFilename,
-                                ]);
-
-                                $_SESSION['register_success'] = [
-                                    'nama' => $old['nama'],
-                                    'username' => $old['username'],
-                                    'email' => $old['email'],
-                                ];
-                                header('Location: register.php');
-                                exit;
-                            } catch (PDOException $e) {
-                                // Hapus file yang telanjur tersimpan jika insert database gagal.
-                                if ($uploadedFilename !== null) {
-                                    $savedPath = __DIR__ . '/uploads/users/' . basename($uploadedFilename);
-                                    if (is_file($savedPath)) {
-                                        @unlink($savedPath);
-                                    }
-                                }
-                                $formError = 'Pendaftaran gagal disimpan ke database. Silakan coba lagi.';
-                            }
-                        }
+                if ($hasPhoto) {
+                    $uploadResult = handle_image_upload($_FILES['foto'], 'users');
+                    if (!$uploadResult['ok']) {
+                        $errors['foto'] = $uploadResult['error'] ?? 'Gagal menyimpan foto profil.';
+                    } else {
+                        $uploadedFilename = $uploadResult['filename'] ?? null;
                     }
-                } catch (PDOException $e) {
-                    $formError = 'Terjadi kendala saat memeriksa data ke database. Pastikan tabel users tersedia.';
+                }
+
+                if (empty($errors)) {
+                    try {
+                        $insertStmt = $pdo->prepare(
+                            "INSERT INTO users (nama, username, alamat, telp, email, password, foto, role, status)
+                             VALUES (:nama, :username, :alamat, :telp, :email, :password, :foto, 'user', 'aktif')"
+                        );
+                        $insertStmt->execute([
+                            ':nama' => $old['nama'],
+                            ':username' => $old['username'],
+                            ':alamat' => $old['alamat'],
+                            ':telp' => $old['telp'],
+                            ':email' => $old['email'],
+                            ':password' => password_hash($password, PASSWORD_DEFAULT),
+                            ':foto' => $uploadedFilename,
+                        ]);
+
+                        $_SESSION['register_success'] = [
+                            'nama' => $old['nama'],
+                            'username' => $old['username'],
+                            'email' => $old['email'],
+                        ];
+                        header('Location: register.php');
+                        exit;
+                    } catch (PDOException $e) {
+                        // Hapus file yang telanjur tersimpan jika insert database gagal.
+                        if ($uploadedFilename !== null) {
+                            $savedPath = __DIR__ . '/uploads/users/' . basename($uploadedFilename);
+                            if (is_file($savedPath)) {
+                                @unlink($savedPath);
+                            }
+                        }
+                        $formError = 'Pendaftaran gagal disimpan ke database. Silakan coba lagi.';
+                    }
                 }
             }
         }

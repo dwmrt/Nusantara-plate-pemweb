@@ -1834,6 +1834,38 @@
     });
   });
 
+  // Konfirmasi sebelum keluar akun menggunakan SweetAlert2 dengan fallback aman.
+  document.querySelectorAll('a[data-confirm-logout]').forEach((logoutLink) => {
+    logoutLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      const targetHref = logoutLink.getAttribute('href');
+      if (!targetHref) {
+        return;
+      }
+      const message = logoutLink.getAttribute('data-confirm-logout') || 'Yakin ingin keluar dari akun Anda?';
+
+      if (typeof window.Swal !== 'undefined' && typeof window.Swal.fire === 'function') {
+        window.Swal.fire({
+          title: 'Keluar dari Akun?',
+          text: message,
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Keluar',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#9A492B',
+          cancelButtonColor: '#1C2536',
+          reverseButtons: true,
+        }).then((result) => {
+          if (result.isConfirmed) {
+            window.location.href = targetHref;
+          }
+        });
+      } else if (window.confirm(message)) {
+        window.location.href = targetHref;
+      }
+    });
+  });
+
   // Animasi fade-in ringan per section via IntersectionObserver saat di-scroll.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const revealSections = Array.from(document.querySelectorAll('[data-reveal-section]'));

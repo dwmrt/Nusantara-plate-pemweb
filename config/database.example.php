@@ -36,6 +36,7 @@ function get_db_connection(?string &$errorMessage = null): ?PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        $pdo->exec("SET time_zone = '+07:00'");
     } catch (PDOException $e) {
         $cachedError = 'Koneksi database gagal. Pastikan MySQL XAMPP aktif dan database.sql sudah di-import.';
         $errorMessage = $cachedError;

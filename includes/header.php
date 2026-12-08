@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+}
+
 $basePath = $basePath ?? '';
 $pageTitle = $pageTitle ?? 'Nusantara Plate | Arsip Resep & Kuliner Tradisional Indonesia';
 $pageDescription = $pageDescription ?? 'Portal dokumentasi resep autentik, cerita asal-usul, dan galeri kuliner tradisional dari berbagai daerah di Indonesia.';
@@ -73,7 +79,7 @@ $dashboardHref = $basePath . ($isAdminUser ? 'admin/dashboard.php' : 'user/dashb
               </a>
             </li>
             <li>
-              <a class="nav-link-item nav-link-cta" href="<?= e($basePath) ?>logout.php">Keluar</a>
+              <a class="nav-link-item nav-link-cta" href="<?= e($basePath) ?>logout.php" data-confirm-logout="Yakin ingin keluar dari akun Nusantara Plate?">Keluar</a>
             </li>
           <?php else: ?>
             <li>

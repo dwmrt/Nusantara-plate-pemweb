@@ -1,0 +1,20 @@
+# Nonaktifkan daftar direktori agar isi folder tidak bisa diintip dari browser
+Options -Indexes
+
+# Lindungi file sensitif, dokumentasi internal, dan konfigurasi
+<FilesMatch "(^\.|database\.sql|prd\.md|database\.php|database\.example\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Header keamanan dasar untuk seluruh respons
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

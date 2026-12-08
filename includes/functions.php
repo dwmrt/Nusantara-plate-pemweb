@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+date_default_timezone_set('Asia/Jakarta');
+
 const KATEGORI_MAKANAN = [
     'Makanan Utama',
     'Lauk dan Sayur',

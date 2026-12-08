@@ -61,7 +61,7 @@
     </div>
   </div>
 
-  <?php if (!empty($loadSweetAlert)): ?>
+  <?php if (!empty($loadSweetAlert) || !empty($loggedIn)): ?>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" defer></script>
   <?php endif; ?>
   <?php if (!empty($loadChartJs)): ?>
