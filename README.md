@@ -29,7 +29,7 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 - Upload foto profil (`uploads/users/`) dengan cek tipe MIME asli (`finfo`, hanya JPG/PNG maksimal 2 MB) 
 
 ### Tahap 3 (Selesai)
-- Halaman Login (`login.php`) satu kolom vertikal dengan ikon mata, verifikasi `password_verify()`, proteksi CSRF, penolakan akun `nonaktif`, serta blokir sementara 15 menit setelah 5 kali salah berturut-turut melalui tabel `login_attempts`.
+- Halaman Login (`login.php`) satu kolom vertikal dengan ikon mata, verifikasi `password_verify()`, proteksi CSRF, penolakan akun `nonaktif`, serta blokir sementara 15 menit setelah 3 kali salah berturut-turut melalui tabel `login_attempts`.
 - Endpoint Logout (`logout.php`) yang menghapus session dan cookie secara aman.
 - Proteksi 3 segmen pengguna: `user/dashboard.php` (dilindungi `require_login`) dan `admin/dashboard.php` (dilindungi `require_admin` dengan halaman **Akses Ditolak 403** untuk user biasa), lengkap dengan navbar dinamis untuk Tamu, Anggota, dan Admin.
 - Desain UI Figma: https://www.figma.com/design/xTcc8XWVwkWA8hsK93Af2r

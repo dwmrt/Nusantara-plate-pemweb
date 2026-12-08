@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const SESSION_TIMEOUT_SECONDS = 1800;
-const MAX_LOGIN_ATTEMPTS = 5;
+const MAX_LOGIN_ATTEMPTS = 3;
 const LOGIN_LOCKOUT_MINUTES = 15;
 
 function init_session(): void
