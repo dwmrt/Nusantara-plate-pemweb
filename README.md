@@ -24,9 +24,9 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
   - Animasi halus (Lenis smooth scroll, GSAP ScrollTrigger judul muncul per kata, Motion card entrance & hover, fade-in section via `IntersectionObserver`) yang otomatis nonaktif pada `prefers-reduced-motion: reduce`.
 
 ### Tahap 2 (Selesai)
-- Halaman Register (`register.php`) satu kolom vertikal dengan validasi ganda (JavaScript real-time + PHP server-side): nama huruf & spasi, username unik 4–20 karakter, alamat, telepon `08`/`+62` (10–13 digit), email unik, password minimal 8 karakter + konfirmasi dengan ikon mata.
+- Halaman Register (`register.php`) satu kolom vertikal dengan validasi ganda (JavaScript real-time + PHP server-side): nama huruf & spasi, username unik 4–20 karakter, alamat, telepon `08`/`+62` (10–13 digit), email unik, password minimal 8 karakter.
 - Endpoint captcha gambar SVG dinamis (`captcha.php`) tersimpan di session tanpa ketergantungan ekstensi GD, lengkap dengan tombol **Ganti Kode**.
-- Upload foto profil (`uploads/users/`) dengan cek tipe MIME asli (`finfo`, hanya JPG/PNG maksimal 2 MB) dan modal pemotong foto 1:1 bergaya media sosial berbasis HTML5 Canvas + Vanilla JS.
+- Upload foto profil (`uploads/users/`) dengan cek tipe MIME asli (`finfo`, hanya JPG/PNG maksimal 2 MB) 
 
 ### Tahap 3 (Selesai)
 - Halaman Login (`login.php`) satu kolom vertikal dengan ikon mata, verifikasi `password_verify()`, proteksi CSRF, penolakan akun `nonaktif`, serta blokir sementara 15 menit setelah 5 kali salah berturut-turut melalui tabel `login_attempts`.
