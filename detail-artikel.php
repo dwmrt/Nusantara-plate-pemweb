@@ -15,8 +15,149 @@ if (!is_int($articleId) || $articleId <= 0) {
 $dbError = null;
 $pdo = get_db_connection($dbError);
 
+$loggedIn = is_logged_in();
+$currentUser = current_user();
+$currentUserId = (int) ($currentUser['id'] ?? 0);
+$currentIsAdmin = is_admin();
+
+$flashSuccess = get_flash('flash_success');
+$flashError = get_flash('flash_error');
+
+$commentErrors = [];
+$commentOld = [
+    'rating' => 5,
+    'komentar' => '',
+];
+
+// Tangani interaksi Favorit, Suka, Tambah Komentar, dan Hapus Komentar (FR-30, FR-31).
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $articleId > 0) {
+    $action = (string) ($_POST['form_action'] ?? '');
+
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $flashError = 'Sesi formulir tidak valid. Silakan muat ulang halaman dan coba lagi.';
+    } elseif (!$loggedIn || $currentUserId <= 0) {
+        $_SESSION['flash_warning'] = 'Silakan masuk terlebih dahulu untuk menyimpan favorit atau mengirim ulasan.';
+        header('Location: login.php');
+        exit;
+    } elseif ($pdo === null) {
+        $flashError = 'Aksi tidak dapat diproses karena koneksi database tidak aktif.';
+    } else {
+        try {
+            $artCheck = $pdo->prepare("SELECT id FROM articles WHERE id = :id AND status = 'publish' LIMIT 1");
+            $artCheck->execute([':id' => $articleId]);
+            if ($artCheck->fetchColumn() === false) {
+                $_SESSION['flash_error'] = 'Artikel resep tidak ditemukan.';
+                header('Location: artikel.php');
+                exit;
+            }
+
+            if ($action === 'toggle_favorite') {
+                $favCheck = $pdo->prepare('SELECT id FROM favorites WHERE user_id = :uid AND article_id = :aid LIMIT 1');
+                $favCheck->execute([':uid' => $currentUserId, ':aid' => $articleId]);
+                $favId = $favCheck->fetchColumn();
+
+                if ($favId !== false) {
+                    $delFav = $pdo->prepare('DELETE FROM favorites WHERE id = :id AND user_id = :uid');
+                    $delFav->execute([':id' => (int) $favId, ':uid' => $currentUserId]);
+                    $_SESSION['flash_success'] = 'Resep dihapus dari daftar favorit Anda.';
+                } else {
+                    $insFav = $pdo->prepare('INSERT INTO favorites (user_id, article_id) VALUES (:uid, :aid)');
+                    $insFav->execute([':uid' => $currentUserId, ':aid' => $articleId]);
+                    $_SESSION['flash_success'] = 'Resep disimpan ke daftar favorit Anda.';
+                }
+
+                header('Location: detail-artikel.php?id=' . $articleId);
+                exit;
+            }
+
+            if ($action === 'toggle_like') {
+                $likeCheck = $pdo->prepare('SELECT id FROM likes WHERE user_id = :uid AND article_id = :aid LIMIT 1');
+                $likeCheck->execute([':uid' => $currentUserId, ':aid' => $articleId]);
+                $likeId = $likeCheck->fetchColumn();
+
+                if ($likeId !== false) {
+                    $delLike = $pdo->prepare('DELETE FROM likes WHERE id = :id AND user_id = :uid');
+                    $delLike->execute([':id' => (int) $likeId, ':uid' => $currentUserId]);
+                } else {
+                    $insLike = $pdo->prepare('INSERT INTO likes (user_id, article_id) VALUES (:uid, :aid)');
+                    $insLike->execute([':uid' => $currentUserId, ':aid' => $articleId]);
+                }
+
+                header('Location: detail-artikel.php?id=' . $articleId);
+                exit;
+            }
+
+            if ($action === 'add_comment') {
+                $ratingVal = filter_var($_POST['rating'] ?? 0, FILTER_VALIDATE_INT);
+                $komentarVal = trim((string) ($_POST['komentar'] ?? ''));
+
+                $commentOld['rating'] = is_int($ratingVal) ? $ratingVal : 5;
+                $commentOld['komentar'] = $komentarVal;
+
+                if (!is_int($ratingVal) || $ratingVal < 1 || $ratingVal > 5) {
+                    $commentErrors['rating'] = 'Pilih rating antara 1 sampai 5 bintang.';
+                }
+
+                if ($komentarVal === '') {
+                    $commentErrors['komentar'] = 'Komentar wajib diisi.';
+                } elseif (mb_strlen($komentarVal) < 5) {
+                    $commentErrors['komentar'] = 'Komentar minimal terdiri dari 5 karakter.';
+                } elseif (mb_strlen($komentarVal) > 1000) {
+                    $commentErrors['komentar'] = 'Komentar maksimal 1000 karakter.';
+                }
+
+                if (empty($commentErrors)) {
+                    $insCom = $pdo->prepare(
+                        'INSERT INTO comments (article_id, user_id, rating, komentar)
+                         VALUES (:aid, :uid, :rating, :komentar)'
+                    );
+                    $insCom->execute([
+                        ':aid' => $articleId,
+                        ':uid' => $currentUserId,
+                        ':rating' => $ratingVal,
+                        ':komentar' => $komentarVal,
+                    ]);
+
+                    $_SESSION['flash_success'] = 'Terima kasih! Komentar dan rating Anda berhasil ditambahkan.';
+                    header('Location: detail-artikel.php?id=' . $articleId . '#komentar');
+                    exit;
+                }
+            }
+
+            if ($action === 'delete_comment') {
+                $commentId = filter_var($_POST['comment_id'] ?? 0, FILTER_VALIDATE_INT);
+                if (is_int($commentId) && $commentId > 0) {
+                    if ($currentIsAdmin) {
+                        $delCom = $pdo->prepare('DELETE FROM comments WHERE id = :cid AND article_id = :aid');
+                        $delCom->execute([':cid' => $commentId, ':aid' => $articleId]);
+                    } else {
+                        $delCom = $pdo->prepare('DELETE FROM comments WHERE id = :cid AND article_id = :aid AND user_id = :uid');
+                        $delCom->execute([':cid' => $commentId, ':aid' => $articleId, ':uid' => $currentUserId]);
+                    }
+
+                    if ($delCom->rowCount() > 0) {
+                        $_SESSION['flash_success'] = 'Komentar berhasil dihapus.';
+                    } else {
+                        $_SESSION['flash_error'] = 'Anda tidak memiliki izin menghapus komentar tersebut.';
+                    }
+                }
+                header('Location: detail-artikel.php?id=' . $articleId . '#komentar');
+                exit;
+            }
+        } catch (PDOException $e) {
+            $flashError = 'Terjadi kendala saat memproses interaksi Anda. Silakan coba lagi.';
+        }
+    }
+}
+
 $article = null;
 $relatedArticles = [];
+$commentsList = [];
+$ratingStats = ['avg' => 0.0, 'count' => 0];
+$favoriteCount = 0;
+$likeCount = 0;
+$isFavorited = false;
+$isLiked = false;
 $notFound = false;
 
 if ($pdo !== null && $articleId > 0) {
@@ -46,6 +187,47 @@ if ($pdo !== null && $articleId > 0) {
                 $_SESSION['viewed_articles'][$articleId] = true;
                 $article['views'] = (int) $article['views'] + 1;
             }
+
+            $metaStmt = $pdo->prepare(
+                'SELECT
+                    (SELECT COUNT(*) FROM favorites WHERE article_id = :aid1) AS fav_count,
+                    (SELECT COUNT(*) FROM likes WHERE article_id = :aid2) AS like_count,
+                    (SELECT COUNT(*) FROM comments WHERE article_id = :aid3) AS com_count,
+                    (SELECT COALESCE(AVG(rating), 0) FROM comments WHERE article_id = :aid4) AS avg_rating'
+            );
+            $metaStmt->execute([
+                ':aid1' => $articleId,
+                ':aid2' => $articleId,
+                ':aid3' => $articleId,
+                ':aid4' => $articleId,
+            ]);
+            $meta = $metaStmt->fetch();
+            if ($meta !== false) {
+                $favoriteCount = (int) $meta['fav_count'];
+                $likeCount = (int) $meta['like_count'];
+                $ratingStats['count'] = (int) $meta['com_count'];
+                $ratingStats['avg'] = round((float) $meta['avg_rating'], 1);
+            }
+
+            if ($loggedIn && $currentUserId > 0) {
+                $uFav = $pdo->prepare('SELECT 1 FROM favorites WHERE user_id = :uid AND article_id = :aid LIMIT 1');
+                $uFav->execute([':uid' => $currentUserId, ':aid' => $articleId]);
+                $isFavorited = $uFav->fetchColumn() !== false;
+
+                $uLike = $pdo->prepare('SELECT 1 FROM likes WHERE user_id = :uid AND article_id = :aid LIMIT 1');
+                $uLike->execute([':uid' => $currentUserId, ':aid' => $articleId]);
+                $isLiked = $uLike->fetchColumn() !== false;
+            }
+
+            $comStmt = $pdo->prepare(
+                'SELECT c.id, c.user_id, c.rating, c.komentar, c.created_at, u.nama, u.username, u.foto
+                 FROM comments c
+                 INNER JOIN users u ON u.id = c.user_id
+                 WHERE c.article_id = :aid
+                 ORDER BY c.created_at DESC, c.id DESC'
+            );
+            $comStmt->execute([':aid' => $articleId]);
+            $commentsList = $comStmt->fetchAll();
 
             $relStmt = $pdo->prepare(
                 "SELECT a.id, a.judul, a.daerah, a.kategori, a.ringkasan, a.asal_usul, a.waktu_masak, a.porsi, a.views, a.gambar, u.nama AS penulis
@@ -94,6 +276,17 @@ if ($article !== null) {
 $dishImage = $dishImages[0] ?? null;
 $authorAvatar = $article !== null ? resolve_upload_image($article['penulis_foto'] ?? null, 'users') : null;
 
+$renderStars = static function (float $score, int $size = 16): string {
+    $filled = (int) round($score);
+    $html = '<span class="star-row" aria-label="Rating ' . number_format($score, 1, ',', '.') . ' dari 5 bintang">';
+    for ($i = 1; $i <= 5; $i++) {
+        $isOn = $i <= $filled;
+        $html .= '<svg class="star-svg' . ($isOn ? ' is-filled' : '') . '" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="' . ($isOn ? 'currentColor' : 'none') . '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+    }
+    $html .= '</span>';
+    return $html;
+};
+
 $pageTitle = $article !== null
     ? ($article['judul'] . ' | Nusantara Plate')
     : 'Artikel Tidak Ditemukan | Nusantara Plate';
@@ -101,6 +294,7 @@ $pageDescription = $article !== null
     ? ((string) ($article['ringkasan'] ?: $article['asal_usul']))
     : 'Artikel resep yang dicari tidak tersedia di arsip Nusantara Plate.';
 $activeNav = 'artikel';
+$loadSweetAlert = $loggedIn;
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -135,13 +329,23 @@ require __DIR__ . '/includes/header.php';
     <article class="recipe-detail-article">
       <header class="page-hero recipe-detail-hero">
         <div class="page-container">
-          <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+          <nav class="breadcrumb-nav no-print" aria-label="Breadcrumb">
             <ol class="breadcrumb-list">
               <li><a href="index.php">Beranda</a></li>
               <li><a href="artikel.php">Artikel Resep</a></li>
               <li aria-current="page"><?= e($article['judul']) ?></li>
             </ol>
           </nav>
+
+          <?php if ($flashSuccess !== null): ?>
+            <div class="alert-banner alert-banner--success no-print" role="status">
+              <strong>Berhasil.</strong> <?= e($flashSuccess) ?>
+            </div>
+          <?php endif; ?>
+
+          <?php if ($flashError !== null): ?>
+            <div class="alert-banner alert-banner--error no-print" role="alert"><?= e($flashError) ?></div>
+          <?php endif; ?>
 
           <div class="recipe-detail-head">
             <div class="tag-row">
@@ -164,6 +368,50 @@ require __DIR__ . '/includes/header.php';
               <span>Ditulis oleh <strong><?= e($article['penulis']) ?></strong></span>
               <span>Dipublikasikan <?= e(format_tanggal_id($article['created_at'] ?? null)) ?></span>
               <span class="meta-item"><?= icon_views() ?><span><?= (int) $article['views'] ?> kali dibaca</span></span>
+              <?php if ($ratingStats['count'] > 0): ?>
+                <span class="meta-item">
+                  <?= $renderStars($ratingStats['avg'], 15) ?>
+                  <strong><?= number_format($ratingStats['avg'], 1, ',', '.') ?></strong>
+                  <span>(<?= $ratingStats['count'] ?> ulasan)</span>
+                </span>
+              <?php endif; ?>
+            </div>
+
+            <div class="recipe-action-bar no-print">
+              <?php if ($loggedIn): ?>
+                <form method="post" action="detail-artikel.php?id=<?= (int) $article['id'] ?>" class="inline-delete-form">
+                  <input type="hidden" name="form_action" value="toggle_favorite">
+                  <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                  <button type="submit" class="<?= $isFavorited ? 'btn-sogan' : 'btn-outline-nila' ?> btn-action-pill">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="<?= $isFavorited ? 'currentColor' : 'none' ?>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    <span><?= $isFavorited ? 'Tersimpan di Favorit' : 'Simpan Favorit' ?> (<?= $favoriteCount ?>)</span>
+                  </button>
+                </form>
+
+                <form method="post" action="detail-artikel.php?id=<?= (int) $article['id'] ?>" class="inline-delete-form">
+                  <input type="hidden" name="form_action" value="toggle_like">
+                  <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                  <button type="submit" class="<?= $isLiked ? 'btn-sogan' : 'btn-outline-nila' ?> btn-action-pill">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="<?= $isLiked ? 'currentColor' : 'none' ?>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                    <span><?= $isLiked ? 'Disukai' : 'Suka' ?> (<?= $likeCount ?>)</span>
+                  </button>
+                </form>
+              <?php else: ?>
+                <a href="login.php" class="btn-outline-nila btn-action-pill">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  <span>Masuk untuk Simpan Favorit (<?= $favoriteCount ?>)</span>
+                </a>
+              <?php endif; ?>
+
+              <a href="#komentar" class="btn-link-editorial" style="min-height:44px;">
+                Lihat Ulasan (<?= $ratingStats['count'] ?>)
+              </a>
             </div>
           </div>
         </div>
@@ -206,15 +454,15 @@ require __DIR__ . '/includes/header.php';
                     </div>
                   </div>
 
-                  <button type="button" class="np-slider-arrow np-slider-arrow--prev" data-slider-prev aria-label="Foto sebelumnya">
+                  <button type="button" class="np-slider-arrow np-slider-arrow--prev no-print" data-slider-prev aria-label="Foto sebelumnya">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
                   </button>
-                  <button type="button" class="np-slider-arrow np-slider-arrow--next" data-slider-next aria-label="Foto berikutnya">
+                  <button type="button" class="np-slider-arrow np-slider-arrow--next no-print" data-slider-next aria-label="Foto berikutnya">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                   </button>
                 </div>
 
-                <div class="recipe-thumbs-strip" role="tablist" aria-label="Pilih foto hidangan">
+                <div class="recipe-thumbs-strip no-print" role="tablist" aria-label="Pilih foto hidangan">
                   <?php foreach ($dishImages as $thumbIdx => $imgUrl): ?>
                     <button
                       type="button"
@@ -253,7 +501,7 @@ require __DIR__ . '/includes/header.php';
             <dl class="recipe-specs recipe-specs--detail" aria-label="Ringkasan informasi resep">
               <div>
                 <dt class="spec-label">Porsi Sajian</dt>
-                <dd class="spec-value"><?= (int) $article['porsi'] ?> porsi</dd>
+                <dd id="specPorsiValue" class="spec-value"><?= (int) $article['porsi'] ?> porsi</dd>
               </div>
               <div>
                 <dt class="spec-label">Waktu Memasak</dt>
@@ -293,16 +541,165 @@ require __DIR__ . '/includes/header.php';
                   </ol>
                 <?php endif; ?>
               </section>
+
+              <section id="komentar" class="recipe-block no-print" aria-labelledby="heading-komentar">
+                <div class="crud-card-head" style="margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border-krem);">
+                  <div>
+                    <h2 id="heading-komentar" class="dash-card-title" style="margin:0;">
+                      Ulasan dan Rating Pembaca
+                    </h2>
+                    <p class="dash-muted" style="margin:0.2rem 0 0;">
+                      <?php if ($ratingStats['count'] > 0): ?>
+                        Rata-rata <strong><?= number_format($ratingStats['avg'], 1, ',', '.') ?> / 5</strong> dari <?= $ratingStats['count'] ?> ulasan.
+                      <?php else: ?>
+                        Belum ada ulasan untuk resep ini. Jadilah yang pertama memberi penilaian!
+                      <?php endif; ?>
+                    </p>
+                  </div>
+                  <?php if ($ratingStats['count'] > 0): ?>
+                    <div class="rating-summary-pill">
+                      <?= $renderStars($ratingStats['avg'], 18) ?>
+                      <strong><?= number_format($ratingStats['avg'], 1, ',', '.') ?></strong>
+                    </div>
+                  <?php endif; ?>
+                </div>
+
+                <?php if ($loggedIn): ?>
+                  <form
+                    id="commentForm"
+                    method="post"
+                    action="detail-artikel.php?id=<?= (int) $article['id'] ?>#komentar"
+                    class="vertical-form comment-form-box"
+                    novalidate
+                  >
+                    <input type="hidden" name="form_action" value="add_comment">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+
+                    <div>
+                      <span class="field-label">Beri rating (1 sampai 5 bintang) <span class="req-mark">*</span></span>
+                      <div class="star-picker" role="radiogroup" aria-label="Pilih rating bintang">
+                        <?php for ($r = 1; $r <= 5; $r++): ?>
+                          <label class="star-picker-label">
+                            <input
+                              type="radio"
+                              name="rating"
+                              value="<?= $r ?>"
+                              class="sr-only"
+                              <?= (int) $commentOld['rating'] === $r ? 'checked' : '' ?>
+                            >
+                            <span class="star-picker-chip" data-star-value="<?= $r ?>">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                              </svg>
+                              <span><?= $r ?></span>
+                            </span>
+                          </label>
+                        <?php endfor; ?>
+                      </div>
+                      <p class="field-error" role="alert"><?= e($commentErrors['rating'] ?? '') ?></p>
+                    </div>
+
+                    <div>
+                      <label for="comment_text" class="field-label">Tulis komentar atau pengalaman memasak <span class="req-mark">*</span></label>
+                      <textarea
+                        id="comment_text"
+                        name="komentar"
+                        rows="3"
+                        maxlength="1000"
+                        class="field-control field-textarea field-textarea--sm<?= isset($commentErrors['komentar']) ? ' is-invalid' : '' ?>"
+                        placeholder="Bagikan kesan rasa, tips memasak, atau variasi bumbu yang Anda coba..."
+                        required
+                        aria-describedby="comment_text_err"
+                        <?= isset($commentErrors['komentar']) ? 'aria-invalid="true"' : '' ?>
+                      ><?= e($commentOld['komentar']) ?></textarea>
+                      <p id="comment_text_err" class="field-error" role="alert"><?= e($commentErrors['komentar'] ?? '') ?></p>
+                    </div>
+
+                    <div>
+                      <button type="submit" id="commentSubmitBtn" class="btn-sogan">Kirim Ulasan</button>
+                    </div>
+                  </form>
+                <?php else: ?>
+                  <div class="comment-login-nudge">
+                    <p style="margin:0;">Ingin memberi rating bintang atau meninggalkan komentar pada resep ini?</p>
+                    <div class="register-actions">
+                      <a href="login.php" class="btn-sogan btn-sm">Masuk</a>
+                      <a href="register.php" class="btn-outline-nila btn-sm">Daftar Akun</a>
+                    </div>
+                  </div>
+                <?php endif; ?>
+
+                <?php if (!empty($commentsList)): ?>
+                  <div class="comments-list">
+                    <?php foreach ($commentsList as $com): ?>
+                      <?php
+                      $comAvatar = resolve_upload_image($com['foto'] ?? null, 'users');
+                      $canDeleteCom = $loggedIn && ($currentIsAdmin || (int) $com['user_id'] === $currentUserId);
+                      ?>
+                      <article class="comment-item">
+                        <div class="comment-item-head">
+                          <div class="comment-author-wrap">
+                            <?php if ($comAvatar !== null): ?>
+                              <img src="<?= e($comAvatar) ?>" alt="" class="comment-avatar" width="40" height="40" loading="lazy">
+                            <?php else: ?>
+                              <span class="comment-avatar comment-avatar--initials" aria-hidden="true">
+                                <?= e(user_initials((string) $com['nama'])) ?>
+                              </span>
+                            <?php endif; ?>
+                            <div>
+                              <strong class="comment-author-name"><?= e($com['nama']) ?></strong>
+                              <span class="dash-muted comment-date">&middot; <?= e(format_tanggal_id($com['created_at'])) ?></span>
+                              <div><?= $renderStars((float) $com['rating'], 14) ?></div>
+                            </div>
+                          </div>
+
+                          <?php if ($canDeleteCom): ?>
+                            <form
+                              method="post"
+                              action="detail-artikel.php?id=<?= (int) $article['id'] ?>#komentar"
+                              class="inline-delete-form"
+                              data-confirm-delete="Hapus komentar Anda pada resep ini?"
+                            >
+                              <input type="hidden" name="form_action" value="delete_comment">
+                              <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                              <input type="hidden" name="comment_id" value="<?= (int) $com['id'] ?>">
+                              <button type="submit" class="btn-link-editorial" style="min-height:36px;padding:0;font-size:0.825rem;">Hapus</button>
+                            </form>
+                          <?php endif; ?>
+                        </div>
+                        <p class="comment-body"><?= nl2br(e($com['komentar'])) ?></p>
+                      </article>
+                    <?php endforeach; ?>
+                  </div>
+                <?php endif; ?>
+              </section>
             </div>
 
             <aside class="recipe-detail-sidebar" aria-label="Bahan dan informasi penulis">
-              <section class="dash-card recipe-ingredients-card" aria-labelledby="heading-bahan">
+              <section
+                class="dash-card recipe-ingredients-card"
+                aria-labelledby="heading-bahan"
+                data-portion-scaler
+                data-base-portions="<?= max(1, (int) $article['porsi']) ?>"
+              >
                 <div class="recipe-ingredients-head">
                   <h2 id="heading-bahan" class="dash-card-title" style="margin:0;">Daftar Bahan</h2>
                   <span class="dash-muted"><?= count($bahanList) ?> item</span>
                 </div>
-                <p class="field-hint" style="margin:0 0 0.85rem;">
-                  Centang bahan yang sudah disiapkan di meja dapur.
+
+                <div class="portion-scaler-bar no-print" aria-label="Pengatur jumlah porsi">
+                  <span class="portion-scaler-label">Hitung untuk</span>
+                  <div class="portion-stepper">
+                    <button type="button" class="portion-btn" data-portion-dec aria-label="Kurangi porsi">&minus;</button>
+                    <output id="portionCurrentVal" class="portion-output" aria-live="polite"><?= max(1, (int) $article['porsi']) ?></output>
+                    <button type="button" class="portion-btn" data-portion-inc aria-label="Tambah porsi">+</button>
+                  </div>
+                  <span class="portion-scaler-unit">porsi</span>
+                  <button type="button" class="btn-link-editorial portion-reset-btn" data-portion-reset hidden>Reset</button>
+                </div>
+
+                <p class="field-hint no-print" style="margin:0 0 0.85rem;">
+                  Ubah porsi untuk menghitung ulang takaran otomatis, dan centang bahan yang sudah siap.
                 </p>
 
                 <?php if (empty($bahanList)): ?>
@@ -312,8 +709,8 @@ require __DIR__ . '/includes/header.php';
                     <?php foreach ($bahanList as $idx => $bahan): ?>
                       <li>
                         <label class="ingredient-check">
-                          <input type="checkbox" class="ingredient-checkbox" id="bahan_<?= $idx ?>">
-                          <span class="ingredient-text"><?= e($bahan) ?></span>
+                          <input type="checkbox" class="ingredient-checkbox no-print" id="bahan_<?= $idx ?>">
+                          <span class="ingredient-text" data-base-text="<?= e($bahan) ?>"><?= e($bahan) ?></span>
                         </label>
                       </li>
                     <?php endforeach; ?>
@@ -321,7 +718,7 @@ require __DIR__ . '/includes/header.php';
                 <?php endif; ?>
               </section>
 
-              <section class="dash-card" aria-labelledby="heading-penulis">
+              <section class="dash-card no-print" aria-labelledby="heading-penulis">
                 <h2 id="heading-penulis" class="dash-card-title">Catatan Sumber Resep</h2>
                 <div class="contributor-card contributor-card--plain">
                   <?php if ($authorAvatar !== null): ?>
@@ -373,7 +770,7 @@ require __DIR__ . '/includes/header.php';
     </article>
 
     <?php if (!empty($relatedArticles)): ?>
-      <section class="content-section content-section--warm" data-reveal-section>
+      <section class="content-section content-section--warm no-print" data-reveal-section>
         <div class="page-container">
           <div class="section-header">
             <div>

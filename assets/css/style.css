@@ -3421,6 +3421,260 @@ a.pagination-link:hover {
   border-color: var(--accent-sogan-accessible);
 }
 
+/* Fitur Tambahan Tahap 7: Aksi Resep, Rating Bintang, Komentar, Pengatur Porsi, Export, & Print */
+.recipe-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.15rem;
+}
+
+.btn-action-pill {
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.star-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+  vertical-align: middle;
+}
+
+.star-svg {
+  color: var(--border-control);
+}
+
+.star-svg.is-filled {
+  color: #C27803;
+}
+
+.rating-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  font-size: 0.95rem;
+}
+
+.star-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+}
+
+.star-picker-label {
+  cursor: pointer;
+}
+
+.star-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background-color: var(--surface-card);
+  color: var(--ink-nila);
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.star-picker-chip svg {
+  color: #C27803;
+}
+
+.star-picker-label input:checked + .star-picker-chip {
+  background-color: var(--accent-sogan-accessible);
+  border-color: var(--accent-sogan-accessible);
+  color: #FFFFFF;
+}
+
+.star-picker-label input:checked + .star-picker-chip svg {
+  color: #FFE082;
+}
+
+.star-picker-label input:focus-visible + .star-picker-chip {
+  outline: 2px solid var(--focus-light);
+  outline-offset: 2px;
+}
+
+.comment-form-box {
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-krem);
+}
+
+.comment-login-nudge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  margin-bottom: 1.25rem;
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+  font-size: 0.925rem;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.comment-item {
+  padding: 0.95rem 1rem;
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+}
+
+.comment-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.comment-author-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.comment-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--accent-sogan);
+  flex-shrink: 0;
+}
+
+.comment-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ink-nila);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.comment-author-name {
+  font-size: 0.925rem;
+  color: var(--ink-nila);
+}
+
+.comment-date {
+  font-size: 0.8rem;
+}
+
+.comment-body {
+  margin: 0;
+  font-size: 0.925rem;
+  line-height: 1.6;
+  color: var(--ink-nila);
+}
+
+/* Pengatur Jumlah Porsi (FR-34) */
+.portion-scaler-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.65rem 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background-color: var(--bg-mori);
+  border: 1px solid var(--border-krem);
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+}
+
+.portion-scaler-label,
+.portion-scaler-unit {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.portion-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background-color: var(--surface-card);
+  overflow: hidden;
+}
+
+.portion-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--ink-nila);
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease;
+}
+
+.portion-btn:hover:not(:disabled) {
+  background-color: var(--bg-mori);
+  color: var(--accent-sogan-accessible);
+}
+
+.portion-output {
+  min-width: 2.25rem;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-nila);
+  border-inline: 1px solid var(--border-krem);
+  padding-inline: 0.35rem;
+  line-height: 36px;
+}
+
+.portion-reset-btn {
+  min-height: 36px;
+  padding: 0 0.25rem;
+  font-size: 0.825rem;
+  margin-left: auto;
+}
+
+.portion-reset-btn[hidden] {
+  display: none;
+}
+
+.export-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.export-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* State Error & Empty (R-27) */
 .state-box {
   background-color: var(--surface-card);

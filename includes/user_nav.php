@@ -6,6 +6,7 @@ $userNavItems = [
     'dashboard' => ['href' => 'dashboard.php', 'label' => 'Ringkasan'],
     'resep' => ['href' => 'resep.php', 'label' => 'Resep Saya'],
     'galeri' => ['href' => 'galeri.php', 'label' => 'Galeri Saya'],
+    'favorit' => ['href' => 'favorit.php', 'label' => 'Resep Favorit'],
     'profil' => ['href' => 'profil.php', 'label' => 'Edit Profil'],
 ];
 ?>

@@ -396,6 +396,8 @@ require __DIR__ . '/../includes/header.php';
           </p>
         </div>
         <div class="register-actions">
+          <a href="export.php?type=users&format=excel" class="btn-outline-nila">Export Excel</a>
+          <a href="export.php?type=users&format=pdf" class="btn-outline-nila" target="_blank" rel="noopener">Export PDF</a>
           <?php if (!$showForm): ?>
             <a href="users.php?tambah=1#form-admin-user" class="btn-sogan">Tambah User</a>
           <?php else: ?>

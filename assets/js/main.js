@@ -1674,6 +1674,133 @@
     scheduleDismiss();
   });
 
+  // Penghitung jumlah porsi otomatis untuk daftar bahan resep (FR-34).
+  const portionScaler = document.querySelector('[data-portion-scaler]');
+  if (portionScaler) {
+    const basePortions = Math.max(1, parseInt(portionScaler.getAttribute('data-base-portions') || '1', 10));
+    let currentPortions = basePortions;
+
+    const decBtn = portionScaler.querySelector('[data-portion-dec]');
+    const incBtn = portionScaler.querySelector('[data-portion-inc]');
+    const resetBtn = portionScaler.querySelector('[data-portion-reset]');
+    const outputEl = document.getElementById('portionCurrentVal');
+    const specPorsiEl = document.getElementById('specPorsiValue');
+    const ingredientNodes = Array.from(portionScaler.querySelectorAll('.ingredient-text[data-base-text]'));
+
+    const formatQty = (value) => {
+      const rounded = Math.round(value * 100) / 100;
+      if (Math.abs(rounded - Math.round(rounded)) < 0.01) {
+        return String(Math.round(rounded));
+      }
+      return rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+    };
+
+    const scaleIngredientText = (baseText, factor) => {
+      if (Math.abs(factor - 1) < 0.0001) {
+        return baseText;
+      }
+
+      // Tangani awalan kata "Setengah " (0,5) agar ikut terhitung otomatis.
+      const normalized = baseText.replace(/^Setengah\b/i, '0,5');
+
+      return normalized.replace(/(^|[\s(])(\d+\/\d+|\d+(?:[.,]\d+)?)(?=\s|$|[a-zA-Z])/g, (match, prefix, numToken) => {
+        let numeric = 0;
+        if (numToken.includes('/')) {
+          const parts = numToken.split('/');
+          const top = parseFloat(parts[0]);
+          const bot = parseFloat(parts[1]);
+          if (!bot || Number.isNaN(top) || Number.isNaN(bot)) return match;
+          numeric = top / bot;
+        } else {
+          numeric = parseFloat(numToken.replace(',', '.'));
+          if (Number.isNaN(numeric)) return match;
+        }
+        return prefix + formatQty(numeric * factor);
+      });
+    };
+
+    const renderScaledPortions = () => {
+      const factor = currentPortions / basePortions;
+      if (outputEl) outputEl.textContent = String(currentPortions);
+      if (specPorsiEl) specPorsiEl.textContent = currentPortions + ' porsi';
+      if (decBtn) decBtn.disabled = currentPortions <= 1;
+      if (incBtn) incBtn.disabled = currentPortions >= 100;
+      if (resetBtn) resetBtn.hidden = currentPortions === basePortions;
+
+      ingredientNodes.forEach((node) => {
+        const baseText = node.getAttribute('data-base-text') || '';
+        node.textContent = scaleIngredientText(baseText, factor);
+      });
+    };
+
+    if (decBtn) {
+      decBtn.addEventListener('click', () => {
+        if (currentPortions > 1) {
+          currentPortions -= 1;
+          renderScaledPortions();
+        }
+      });
+    }
+
+    if (incBtn) {
+      incBtn.addEventListener('click', () => {
+        if (currentPortions < 100) {
+          currentPortions += 1;
+          renderScaledPortions();
+        }
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        currentPortions = basePortions;
+        renderScaledPortions();
+      });
+    }
+
+    renderScaledPortions();
+  }
+
+  // Validasi form komentar dan rating pada Detail Artikel (FR-30).
+  const commentForm = document.getElementById('commentForm');
+  const commentSubmitBtn = document.getElementById('commentSubmitBtn');
+  if (commentForm && commentSubmitBtn) {
+    const textEl = document.getElementById('comment_text');
+
+    const checkCommentText = () => {
+      const val = (textEl ? textEl.value : '').trim();
+      if (!val) {
+        setFormFieldError(textEl, 'comment_text_err', 'Komentar wajib diisi.');
+        return false;
+      }
+      if (val.length < 5) {
+        setFormFieldError(textEl, 'comment_text_err', 'Komentar minimal terdiri dari 5 karakter.');
+        return false;
+      }
+      setFormFieldError(textEl, 'comment_text_err', '');
+      return true;
+    };
+
+    if (textEl) textEl.addEventListener('input', checkCommentText);
+
+    window.addEventListener('pageshow', () => {
+      commentSubmitBtn.disabled = false;
+      commentSubmitBtn.removeAttribute('aria-busy');
+      commentSubmitBtn.textContent = 'Kirim Ulasan';
+    });
+
+    commentForm.addEventListener('submit', (event) => {
+      if (!checkCommentText()) {
+        event.preventDefault();
+        if (textEl) textEl.focus();
+        return;
+      }
+      commentSubmitBtn.disabled = true;
+      commentSubmitBtn.setAttribute('aria-busy', 'true');
+      commentSubmitBtn.textContent = 'Mengirim ulasan...';
+    });
+  }
+
   // Konfirmasi hapus menggunakan SweetAlert2 dengan fallback aman jika CDN tidak aktif (FR-14).
   document.querySelectorAll('form[data-confirm-delete]').forEach((delForm) => {
     delForm.addEventListener('submit', (event) => {

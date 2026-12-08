@@ -11,21 +11,23 @@ $pdo = get_db_connection($dbError);
 $profile = require_user_segment($pdo);
 $userId = (int) ($profile['id'] ?? 0);
 
-$myStats = ['resep' => 0, 'galeri' => 0];
+$myStats = ['resep' => 0, 'galeri' => 0, 'favorit' => 0];
 $myArticles = [];
 
 if ($pdo !== null && $userId > 0) {
     try {
         $countStmt = $pdo->prepare(
-            'SELECT
+            "SELECT
                 (SELECT COUNT(*) FROM articles WHERE user_id = :uid1) AS total_resep,
-                (SELECT COUNT(*) FROM gallery WHERE user_id = :uid2) AS total_galeri'
+                (SELECT COUNT(*) FROM gallery WHERE user_id = :uid2) AS total_galeri,
+                (SELECT COUNT(*) FROM favorites f INNER JOIN articles a ON a.id = f.article_id WHERE f.user_id = :uid3 AND a.status = 'publish') AS total_favorit"
         );
-        $countStmt->execute([':uid1' => $userId, ':uid2' => $userId]);
+        $countStmt->execute([':uid1' => $userId, ':uid2' => $userId, ':uid3' => $userId]);
         $counts = $countStmt->fetch();
         if ($counts !== false) {
             $myStats['resep'] = (int) $counts['total_resep'];
             $myStats['galeri'] = (int) $counts['total_galeri'];
+            $myStats['favorit'] = (int) $counts['total_favorit'];
         }
 
         $artStmt = $pdo->prepare(
@@ -125,6 +127,11 @@ require __DIR__ . '/../includes/header.php';
               <span class="dash-stat-label">Foto Galeri Saya</span>
               <strong class="dash-stat-value"><?= $myStats['galeri'] ?></strong>
               <span class="dash-stat-cta">Kelola galeri &rarr;</span>
+            </a>
+            <a href="favorit.php" class="dash-stat-box dash-stat-box--link">
+              <span class="dash-stat-label">Resep Favorit</span>
+              <strong class="dash-stat-value"><?= $myStats['favorit'] ?></strong>
+              <span class="dash-stat-cta">Lihat favorit &rarr;</span>
             </a>
           </div>
 

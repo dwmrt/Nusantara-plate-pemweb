@@ -448,6 +448,8 @@ require __DIR__ . '/../includes/header.php';
           </p>
         </div>
         <div class="register-actions">
+          <a href="export.php?type=articles&format=excel" class="btn-outline-nila">Export Excel</a>
+          <a href="export.php?type=articles&format=pdf" class="btn-outline-nila" target="_blank" rel="noopener">Export PDF</a>
           <?php if (!$showForm): ?>
             <a href="articles.php?tambah=1#form-admin-article" class="btn-sogan">Tambah Artikel</a>
           <?php else: ?>

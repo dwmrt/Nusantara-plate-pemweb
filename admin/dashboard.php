@@ -169,6 +169,19 @@ require __DIR__ . '/../includes/header.php';
         </a>
       </div>
 
+      <section class="dash-card export-strip" aria-label="Export laporan data">
+        <div>
+          <h2 class="dash-card-title" style="margin:0 0 0.2rem;font-size:1.05rem;">Export Laporan Data</h2>
+          <p class="dash-muted" style="margin:0;">Unduh rekap data pengguna dan artikel resep dalam format Excel (.xls) atau laporan siap cetak PDF.</p>
+        </div>
+        <div class="export-strip-actions">
+          <a href="export.php?type=users&format=excel" class="btn-outline-nila btn-sm">User (Excel)</a>
+          <a href="export.php?type=users&format=pdf" class="btn-outline-nila btn-sm" target="_blank" rel="noopener">User (PDF)</a>
+          <a href="export.php?type=articles&format=excel" class="btn-outline-nila btn-sm">Artikel (Excel)</a>
+          <a href="export.php?type=articles&format=pdf" class="btn-outline-nila btn-sm" target="_blank" rel="noopener">Artikel (PDF)</a>
+        </div>
+      </section>
+
       <div class="admin-charts-grid" aria-label="Grafik laporan portal">
         <section class="dash-card chart-card" aria-labelledby="chart-users-title">
           <h2 id="chart-users-title" class="dash-card-title">Pendaftar Akun per Bulan</h2>

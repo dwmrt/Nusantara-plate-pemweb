@@ -53,8 +53,13 @@ Proyek ini dibuat untuk UAS Pemrograman Web menggunakan PHP Native, MySQL/MariaD
 - **CRUD Artikel** (`admin/articles.php`) dan **CRUD Galeri** (`admin/gallery.php`) lintas semua kontributor dengan tabel interaktif DataTables, moderasi status artikel (`publish`/`pending`), dukungan **album multi-foto (hingga 5 foto per 1 artikel / 1 item galeri)** melalui tabel `article_photos` dan `gallery_photos`, serta konfirmasi hapus SweetAlert2.
 - **Daftar Pesan Masuk** (`admin/messages.php`) dari formulir Contact Us dalam tabel DataTables dengan tombol balas email dan hapus pesan.
 
-### Tahap 7 & 8 (Rencana Sesuai `prd.md`)
-- **Tahap 7:** Fitur tambahan (komentar & rating 1 sampai 5 bintang, resep favorit, cetak resep & penghitung porsi, export data admin ke Excel/PDF).
+### Tahap 7 (Selesai)
+- **Komentar & Rating 1 sampai 5 Bintang** (`detail-artikel.php`, tabel `comments`): user login dapat memberi rating bintang dan ulasan, melihat rata-rata rating resep, serta menghapus komentarnya sendiri (atau oleh admin).
+- **Resep Favorit & Suka** (`detail-artikel.php`, `user/favorit.php`, tabel `favorites` & `likes`): tombol simpan favorit dan tanda suka di halaman detail resep, ditambah halaman khusus **Resep Favorit** pada menu anggota dan kartu statistik di Dashboard User.
+- **Penghitung Jumlah Porsi** (`detail-artikel.php`, `assets/js/main.js`): pengatur jumlah porsi (`-`/`+`/`Reset`) yang otomatis menghitung ulang takaran angka pada daftar bahan secara real-time.
+- **Export Data Admin** (`admin/export.php`): unduh data pengguna dan artikel resep dalam format **Excel (`.xls`)** maupun laporan siap cetak **PDF** langsung dari Dashboard Admin, Kelola User, dan Kelola Artikel.
+
+### Tahap 8 (Rencana Sesuai `prd.md`)
 - **Tahap 8:** Keamanan akhir, data demo, dan pengujian seluruh 14 kriteria penerimaan.
 
 ## Struktur Proyek
@@ -64,6 +69,7 @@ pemrograman-web-UAS/
 ├── admin/
 │   ├── articles.php
 │   ├── dashboard.php
+│   ├── export.php
 │   ├── gallery.php
 │   ├── messages.php
 │   └── users.php
@@ -92,6 +98,7 @@ pemrograman-web-UAS/
 │   └── users/
 ├── user/
 │   ├── dashboard.php
+│   ├── favorit.php
 │   ├── galeri.php
 │   ├── profil.php
 │   └── resep.php
